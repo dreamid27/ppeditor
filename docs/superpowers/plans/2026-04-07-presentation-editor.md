@@ -2569,12 +2569,1124 @@ git commit -m "feat: add text properties panel"
 
 ---
 
-## Chunk 4: Images, Multi-slide, Keyboard, Export
+## Chunk 4: Images & Image Properties
 
-_(Chunk 4 akan berisi tasks untuk Image elements, Multi-slide management, Keyboard shortcuts, dan Export functionality. Untuk menjaga plan tetap manageable, saya akan melanjutkan di chunk terpisah setelah Chunk 1-3 di-review dan approved.)_
+### Task 4.1: Create Image Node Component
+
+**Files:**
+- Create: `src/components/editor/elements/image-node.tsx`
+
+- [ ] **Step 1: Create image node renderer**
+
+```typescript
+// src/components/editor/elements/image-node.tsx
+
+import { useRef, useEffect, useState } from 'react';
+import { Image as KonvaImage, Transformer } from 'react-konva';
+import type Konva from 'konva';
+import type { ImageElement } from '@/lib/document/types';
+import { useEditorStore } from '@/stores/editor-store';
+
+interface ImageNodeProps {
+  element: ImageElement;
+  isSelected: boolean;
+  stageWidth: number;
+  stageHeight: number;
+}
+
+export function ImageNode({
+  element,
+  isSelected,
+  stageWidth,
+  stageHeight,
+}: ImageNodeProps) {
+  const imageRef = useRef<Konva.Image>(null);
+  const transformerRef = useRef<Konva.Transformer>(null);
+  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const { currentSlideId, selectElements, updateElement, pushHistory } =
+    useEditorStore();
+
+  // Load image
+  useEffect(() => {
+    const img = new window.Image();
+    img.src = element.src;
+    img.onload = () => setImage(img);
+  }, [element.src]);
+
+  // Convert percentage to pixels
+  const x = element.position.x * stageWidth;
+  const y = element.position.y * stageHeight;
+  const width = element.size.width * stageWidth;
+  const height = element.size.height * stageHeight;
+
+  // Attach transformer when selected
+  useEffect(() => {
+    if (isSelected && transformerRef.current && imageRef.current) {
+      transformerRef.current.nodes([imageRef.current]);
+      transformerRef.current.getLayer()?.batchDraw();
+    }
+  }, [isSelected]);
+
+  const handleSelect = () => {
+    selectElements([element.id]);
+  };
+
+  const handleDragEnd = (e: Konva.KonvaEventObject<DragEvent>) => {
+    pushHistory();
+    updateElement(currentSlideId, element.id, {
+      position: {
+        x: e.target.x() / stageWidth,
+        y: e.target.y() / stageHeight,
+      },
+    });
+  };
+
+  const handleTransformEnd = () => {
+    const node = imageRef.current;
+    if (!node) return;
+
+    pushHistory();
+
+    const scaleX = node.scaleX();
+    const scaleY = node.scaleY();
+
+    node.scaleX(1);
+    node.scaleY(1);
+
+    updateElement(currentSlideId, element.id, {
+      position: {
+        x: node.x() / stageWidth,
+        y: node.y() / stageHeight,
+      },
+      size: {
+        width: (node.width() * scaleX) / stageWidth,
+        height: (node.height() * scaleY) / stageHeight,
+      },
+      rotation: node.rotation(),
+    });
+  };
+
+  if (!image) return null;
+
+  return (
+    <>
+      <KonvaImage
+        ref={imageRef}
+        image={image}
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        rotation={element.rotation}
+        opacity={element.opacity}
+        draggable={!element.locked}
+        onClick={handleSelect}
+        onTap={handleSelect}
+        onDragEnd={handleDragEnd}
+        onTransformEnd={handleTransformEnd}
+      />
+      {isSelected && (
+        <Transformer
+          ref={transformerRef}
+          rotateEnabled={true}
+          enabledAnchors={[
+            'top-left',
+            'top-right',
+            'bottom-left',
+            'bottom-right',
+            'middle-left',
+            'middle-right',
+            'top-center',
+            'bottom-center',
+          ]}
+          boundBoxFunc={(oldBox, newBox) => {
+            if (newBox.width < 20 || newBox.height < 20) {
+              return oldBox;
+            }
+            return newBox;
+          }}
+        />
+      )}
+    </>
+  );
+}
+```
+
+- [ ] **Step 2: Verify compilation**
+
+Run: `bun run typecheck`
+Expected: No errors
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add src/components/editor/elements/image-node.tsx
+git commit -m "feat: add ImageNode component"
+```
 
 ---
 
-**End of Chunk 1-3**
+### Task 4.2: Integrate Image in Canvas & Toolbar
+
+**Files:**
+- Modify: `src/components/editor/canvas.tsx`
+- Modify: `src/components/editor/toolbar.tsx`
+- Modify: `src/lib/document/defaults.ts`
+
+- [ ] **Step 1: Update canvas to render images**
+
+Add to canvas.tsx imports:
+```typescript
+import { ImageNode } from './elements/image-node';
+import type { ShapeElement, TextElement, ImageElement } from '@/lib/document/types';
+```
+
+Add case in the switch statement:
+```typescript
+case 'image':
+  return (
+    <ImageNode
+      key={element.id}
+      element={element as ImageElement}
+      isSelected={isSelected}
+      stageWidth={dimensions.width}
+      stageHeight={dimensions.height}
+    />
+  );
+```
+
+- [ ] **Step 2: Update toolbar with image upload**
+
+```typescript
+// src/components/editor/toolbar.tsx - update Image button section
+
+import { createShapeElement, createTextElement, createImageElement } from '@/lib/document/defaults';
+
+// Add file input ref
+const fileInputRef = useRef<HTMLInputElement>(null);
+
+const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    const src = event.target?.result as string;
+
+    // Get image dimensions
+    const img = new window.Image();
+    img.onload = () => {
+      pushHistory();
+      const element = createImageElement(src, {
+        width: img.width,
+        height: img.height,
+      });
+      addElement(currentSlideId, element);
+      setTool('select');
+    };
+    img.src = src;
+  };
+  reader.readAsDataURL(file);
+
+  // Reset input
+  e.target.value = '';
+};
+
+// Replace Image button with:
+<>
+  <input
+    ref={fileInputRef}
+    type="file"
+    accept="image/*"
+    onChange={handleImageUpload}
+    className="hidden"
+  />
+  <Button
+    variant="ghost"
+    size="icon"
+    className={cn(
+      'h-10 w-10',
+      tool === 'image' && 'bg-accent text-accent-foreground'
+    )}
+    onClick={() => fileInputRef.current?.click()}
+    title="Image"
+  >
+    <Image className="h-5 w-5" />
+  </Button>
+</>
+```
+
+- [ ] **Step 3: Verify and commit**
+
+Run: `bun run typecheck`
+
+```bash
+git add src/components/editor/canvas.tsx src/components/editor/toolbar.tsx
+git commit -m "feat: integrate image upload and rendering"
+```
+
+---
+
+### Task 4.3: Create Image Properties Panel
+
+**Files:**
+- Create: `src/components/properties/image-properties.tsx`
+- Modify: `src/components/editor/properties-panel.tsx`
+
+- [ ] **Step 1: Create image properties editor**
+
+```typescript
+// src/components/properties/image-properties.tsx
+
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Slider } from '@/components/ui/slider';
+import { useEditorStore } from '@/stores/editor-store';
+import type { ImageElement } from '@/lib/document/types';
+
+interface ImagePropertiesProps {
+  element: ImageElement;
+}
+
+export function ImageProperties({ element }: ImagePropertiesProps) {
+  const { currentSlideId, updateElement, pushHistory } = useEditorStore();
+
+  const handleChange = (updates: Partial<ImageElement>) => {
+    updateElement(currentSlideId, element.id, updates);
+  };
+
+  const handleChangeWithHistory = (updates: Partial<ImageElement>) => {
+    pushHistory();
+    handleChange(updates);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h4 className="mb-2 text-xs font-medium uppercase text-muted-foreground">
+          Position
+        </h4>
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <Label className="text-xs">X (%)</Label>
+            <Input
+              type="number"
+              value={Math.round(element.position.x * 100)}
+              onChange={(e) =>
+                handleChangeWithHistory({
+                  position: {
+                    ...element.position,
+                    x: Number(e.target.value) / 100,
+                  },
+                })
+              }
+              className="h-8"
+              min={0}
+              max={100}
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Y (%)</Label>
+            <Input
+              type="number"
+              value={Math.round(element.position.y * 100)}
+              onChange={(e) =>
+                handleChangeWithHistory({
+                  position: {
+                    ...element.position,
+                    y: Number(e.target.value) / 100,
+                  },
+                })
+              }
+              className="h-8"
+              min={0}
+              max={100}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h4 className="mb-2 text-xs font-medium uppercase text-muted-foreground">
+          Size
+        </h4>
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <Label className="text-xs">Width (%)</Label>
+            <Input
+              type="number"
+              value={Math.round(element.size.width * 100)}
+              onChange={(e) =>
+                handleChangeWithHistory({
+                  size: {
+                    ...element.size,
+                    width: Number(e.target.value) / 100,
+                  },
+                })
+              }
+              className="h-8"
+              min={1}
+              max={100}
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Height (%)</Label>
+            <Input
+              type="number"
+              value={Math.round(element.size.height * 100)}
+              onChange={(e) =>
+                handleChangeWithHistory({
+                  size: {
+                    ...element.size,
+                    height: Number(e.target.value) / 100,
+                  },
+                })
+              }
+              className="h-8"
+              min={1}
+              max={100}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <Label className="text-xs">Opacity</Label>
+        <Slider
+          value={[element.opacity * 100]}
+          onValueChange={([value]) =>
+            handleChange({ opacity: value / 100 })
+          }
+          onValueCommit={() => pushHistory()}
+          min={0}
+          max={100}
+          step={1}
+          className="mt-2"
+        />
+      </div>
+
+      <div>
+        <Label className="text-xs">Rotation</Label>
+        <Input
+          type="number"
+          value={Math.round(element.rotation)}
+          onChange={(e) =>
+            handleChangeWithHistory({ rotation: Number(e.target.value) })
+          }
+          className="h-8"
+          min={0}
+          max={360}
+        />
+      </div>
+
+      <div className="pt-2 text-xs text-muted-foreground">
+        Original: {element.originalSize.width} × {element.originalSize.height}px
+      </div>
+    </div>
+  );
+}
+```
+
+- [ ] **Step 2: Update properties panel**
+
+Add to properties-panel.tsx:
+```typescript
+import { ImageProperties } from '@/components/properties/image-properties';
+import type { ShapeElement, TextElement, ImageElement } from '@/lib/document/types';
+
+// In switch:
+case 'image':
+  return <ImageProperties element={element as ImageElement} />;
+```
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add src/components/properties/image-properties.tsx src/components/editor/properties-panel.tsx
+git commit -m "feat: add image properties panel"
+```
+
+---
+
+## Chunk 5: Keyboard Shortcuts & Delete
+
+### Task 5.1: Add Keyboard Shortcuts Hook
+
+**Files:**
+- Create: `src/hooks/use-keyboard.ts`
+- Modify: `src/routes/editor.$id.tsx`
+
+- [ ] **Step 1: Create keyboard hook**
+
+```typescript
+// src/hooks/use-keyboard.ts
+
+import { useEffect } from 'react';
+import { useEditorStore } from '@/stores/editor-store';
+
+export function useKeyboard() {
+  const {
+    selectedElementIds,
+    deleteSelectedElements,
+    undo,
+    redo,
+    pushHistory,
+  } = useEditorStore();
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Ignore if typing in input/textarea
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+
+      // Delete selected elements
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (selectedElementIds.length > 0) {
+          e.preventDefault();
+          pushHistory();
+          deleteSelectedElements();
+        }
+      }
+
+      // Undo: Ctrl+Z or Cmd+Z
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      }
+
+      // Redo: Ctrl+Shift+Z or Cmd+Shift+Z or Ctrl+Y
+      if (
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'z') ||
+        ((e.ctrlKey || e.metaKey) && e.key === 'y')
+      ) {
+        e.preventDefault();
+        redo();
+      }
+
+      // Escape: Clear selection
+      if (e.key === 'Escape') {
+        useEditorStore.getState().clearSelection();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedElementIds, deleteSelectedElements, undo, redo, pushHistory]);
+}
+```
+
+- [ ] **Step 2: Add hook to editor route**
+
+```typescript
+// src/routes/editor.$id.tsx - add at top of EditorPage component
+import { useKeyboard } from '@/hooks/use-keyboard';
+
+function EditorPage() {
+  useKeyboard();
+  // ... rest of component
+}
+```
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add src/hooks/use-keyboard.ts src/routes/editor.$id.tsx
+git commit -m "feat: add keyboard shortcuts for delete, undo, redo"
+```
+
+---
+
+## Chunk 6: Export (PPTX & PDF)
+
+### Task 6.1: Create PPTX Exporter
+
+**Files:**
+- Create: `src/lib/export/pptx-exporter.ts`
+
+- [ ] **Step 1: Create PPTX exporter**
+
+```typescript
+// src/lib/export/pptx-exporter.ts
+
+import PptxGenJS from 'pptxgenjs';
+import type { Presentation, Slide, SlideElement, ShapeElement, TextElement, ImageElement } from '@/lib/document/types';
+
+const SLIDE_WIDTH = 10; // inches
+const SLIDE_HEIGHT = 5.625; // 16:9 ratio
+
+function toInches(percentage: number, dimension: 'width' | 'height'): number {
+  return percentage * (dimension === 'width' ? SLIDE_WIDTH : SLIDE_HEIGHT);
+}
+
+function addShapeToSlide(pptxSlide: PptxGenJS.Slide, element: ShapeElement) {
+  const x = toInches(element.position.x, 'width');
+  const y = toInches(element.position.y, 'height');
+  const w = toInches(element.size.width, 'width');
+  const h = toInches(element.size.height, 'height');
+
+  const shapeOptions: PptxGenJS.ShapeProps = {
+    x,
+    y,
+    w,
+    h,
+    fill: { color: element.style.fill.replace('#', '') },
+    line: {
+      color: element.style.stroke.replace('#', ''),
+      width: element.style.strokeWidth,
+    },
+    rotate: element.rotation,
+  };
+
+  switch (element.shapeType) {
+    case 'rectangle':
+      pptxSlide.addShape('rect', shapeOptions);
+      break;
+    case 'ellipse':
+      pptxSlide.addShape('ellipse', shapeOptions);
+      break;
+    case 'triangle':
+      pptxSlide.addShape('triangle', shapeOptions);
+      break;
+    case 'line':
+      pptxSlide.addShape('line', {
+        x,
+        y,
+        w,
+        h,
+        line: {
+          color: element.style.stroke.replace('#', ''),
+          width: element.style.strokeWidth,
+        },
+      });
+      break;
+    case 'arrow':
+      pptxSlide.addShape('rightArrow', shapeOptions);
+      break;
+  }
+}
+
+function addTextToSlide(pptxSlide: PptxGenJS.Slide, element: TextElement) {
+  const x = toInches(element.position.x, 'width');
+  const y = toInches(element.position.y, 'height');
+  const w = toInches(element.size.width, 'width');
+
+  pptxSlide.addText(element.content, {
+    x,
+    y,
+    w,
+    fontSize: element.style.fontSize * 0.75, // pt to approx match
+    fontFace: element.style.fontFamily.replace(' Variable', ''),
+    color: element.style.color.replace('#', ''),
+    bold: element.style.fontWeight >= 600,
+    align: element.style.align,
+    rotate: element.rotation,
+  });
+}
+
+function addImageToSlide(pptxSlide: PptxGenJS.Slide, element: ImageElement) {
+  const x = toInches(element.position.x, 'width');
+  const y = toInches(element.position.y, 'height');
+  const w = toInches(element.size.width, 'width');
+  const h = toInches(element.size.height, 'height');
+
+  pptxSlide.addImage({
+    data: element.src,
+    x,
+    y,
+    w,
+    h,
+    rotate: element.rotation,
+  });
+}
+
+export async function exportToPptx(presentation: Presentation): Promise<void> {
+  const pptx = new PptxGenJS();
+
+  pptx.title = presentation.title;
+  pptx.layout = 'LAYOUT_16x9';
+
+  for (const slide of presentation.slides) {
+    const pptxSlide = pptx.addSlide();
+
+    // Set background
+    if (slide.background.type === 'solid') {
+      pptxSlide.background = { color: slide.background.color.replace('#', '') };
+    }
+
+    // Sort elements by zIndex and add them
+    const sortedElements = [...slide.elements].sort((a, b) => a.zIndex - b.zIndex);
+
+    for (const element of sortedElements) {
+      switch (element.type) {
+        case 'shape':
+          addShapeToSlide(pptxSlide, element as ShapeElement);
+          break;
+        case 'text':
+          addTextToSlide(pptxSlide, element as TextElement);
+          break;
+        case 'image':
+          addImageToSlide(pptxSlide, element as ImageElement);
+          break;
+      }
+    }
+  }
+
+  await pptx.writeFile({ fileName: `${presentation.title}.pptx` });
+}
+```
+
+- [ ] **Step 2: Commit**
+
+```bash
+git add src/lib/export/pptx-exporter.ts
+git commit -m "feat: add PPTX exporter using PptxGenJS"
+```
+
+---
+
+### Task 6.2: Create PDF Exporter
+
+**Files:**
+- Create: `src/lib/export/pdf-exporter.ts`
+
+- [ ] **Step 1: Create PDF exporter**
+
+```typescript
+// src/lib/export/pdf-exporter.ts
+
+import { jsPDF } from 'jspdf';
+import type Konva from 'konva';
+import type { Presentation } from '@/lib/document/types';
+
+export async function exportToPdf(
+  presentation: Presentation,
+  stageRef: React.RefObject<Konva.Stage>,
+  renderSlide: (slideId: string) => Promise<void>
+): Promise<void> {
+  const pdf = new jsPDF({
+    orientation: 'landscape',
+    unit: 'px',
+    format: [1920, 1080],
+  });
+
+  for (let i = 0; i < presentation.slides.length; i++) {
+    const slide = presentation.slides[i];
+
+    // Render slide to stage
+    await renderSlide(slide.id);
+
+    // Wait for images to load
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    // Get stage as image
+    const stage = stageRef.current;
+    if (!stage) continue;
+
+    const dataUrl = stage.toDataURL({
+      pixelRatio: 2,
+      mimeType: 'image/jpeg',
+      quality: 0.95,
+    });
+
+    if (i > 0) {
+      pdf.addPage();
+    }
+
+    pdf.addImage(dataUrl, 'JPEG', 0, 0, 1920, 1080);
+  }
+
+  pdf.save(`${presentation.title}.pdf`);
+}
+```
+
+- [ ] **Step 2: Commit**
+
+```bash
+git add src/lib/export/pdf-exporter.ts
+git commit -m "feat: add PDF exporter using jsPDF"
+```
+
+---
+
+### Task 6.3: Add Export Dropdown to TopBar
+
+**Files:**
+- Modify: `src/components/editor/top-bar.tsx`
+
+- [ ] **Step 1: Update top-bar with export dropdown**
+
+```typescript
+// src/components/editor/top-bar.tsx
+
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import { useEditorStore } from '@/stores/editor-store';
+import { Undo2, Redo2, Download, FileText, FileImage } from 'lucide-react';
+import { exportToPptx } from '@/lib/export/pptx-exporter';
+
+export function TopBar() {
+  const { presentation, updateTitle, undo, redo, history, historyIndex } =
+    useEditorStore();
+
+  const canUndo = historyIndex > 0;
+  const canRedo = historyIndex < history.length - 1;
+
+  const handleExportPptx = async () => {
+    await exportToPptx(presentation);
+  };
+
+  return (
+    <div className="flex h-14 items-center justify-between border-b bg-background px-4">
+      <div className="flex items-center gap-4">
+        <Input
+          value={presentation.title}
+          onChange={(e) => updateTitle(e.target.value)}
+          className="h-8 w-64 border-transparent bg-transparent hover:border-input focus:border-input"
+        />
+      </div>
+      <div className="flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={undo}
+          disabled={!canUndo}
+          title="Undo (Ctrl+Z)"
+        >
+          <Undo2 className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={redo}
+          disabled={!canRedo}
+          title="Redo (Ctrl+Shift+Z)"
+        >
+          <Redo2 className="h-4 w-4" />
+        </Button>
+        <div className="mx-2 h-6 w-px bg-border" />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="default" size="sm" className="gap-2">
+              <Download className="h-4 w-4" />
+              Export
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={handleExportPptx} className="gap-2">
+              <FileText className="h-4 w-4" />
+              Export as PPTX
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled className="gap-2">
+              <FileImage className="h-4 w-4" />
+              Export as PDF (coming soon)
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
+  );
+}
+```
+
+- [ ] **Step 2: Commit**
+
+```bash
+git add src/components/editor/top-bar.tsx
+git commit -m "feat: add export dropdown with PPTX support"
+```
+
+---
+
+## Chunk 7: Persistence (IndexedDB)
+
+### Task 7.1: Create IndexedDB Persistence
+
+**Files:**
+- Create: `src/lib/persistence/indexed-db.ts`
+
+- [ ] **Step 1: Create persistence helpers**
+
+```typescript
+// src/lib/persistence/indexed-db.ts
+
+import { get, set, del, keys } from 'idb-keyval';
+import type { Presentation } from '@/lib/document/types';
+
+const PRESENTATIONS_PREFIX = 'presentation:';
+
+export async function savePresentation(presentation: Presentation): Promise<void> {
+  const key = `${PRESENTATIONS_PREFIX}${presentation.id}`;
+  await set(key, presentation);
+}
+
+export async function loadPresentation(id: string): Promise<Presentation | null> {
+  const key = `${PRESENTATIONS_PREFIX}${id}`;
+  const presentation = await get<Presentation>(key);
+  return presentation || null;
+}
+
+export async function deletePresentation(id: string): Promise<void> {
+  const key = `${PRESENTATIONS_PREFIX}${id}`;
+  await del(key);
+}
+
+export async function listPresentations(): Promise<Presentation[]> {
+  const allKeys = await keys();
+  const presentationKeys = allKeys.filter(
+    (key) => typeof key === 'string' && key.startsWith(PRESENTATIONS_PREFIX)
+  );
+
+  const presentations: Presentation[] = [];
+  for (const key of presentationKeys) {
+    const presentation = await get<Presentation>(key as string);
+    if (presentation) {
+      presentations.push(presentation);
+    }
+  }
+
+  return presentations.sort(
+    (a, b) => new Date(b.meta.updatedAt).getTime() - new Date(a.meta.updatedAt).getTime()
+  );
+}
+```
+
+- [ ] **Step 2: Commit**
+
+```bash
+git add src/lib/persistence/indexed-db.ts
+git commit -m "feat: add IndexedDB persistence helpers"
+```
+
+---
+
+### Task 7.2: Add Auto-save & Load
+
+**Files:**
+- Modify: `src/stores/editor-store.ts`
+- Modify: `src/routes/editor.$id.tsx`
+
+- [ ] **Step 1: Add save action to store**
+
+Add to editor-store.ts:
+```typescript
+import { savePresentation, loadPresentation } from '@/lib/persistence/indexed-db';
+
+// Add to EditorActions interface:
+saveToStorage: () => Promise<void>;
+loadFromStorage: (id: string) => Promise<boolean>;
+
+// Add implementations:
+saveToStorage: async () => {
+  const { presentation } = get();
+  presentation.meta.updatedAt = new Date().toISOString();
+  await savePresentation(presentation);
+},
+
+loadFromStorage: async (id: string) => {
+  const presentation = await loadPresentation(id);
+  if (presentation) {
+    set((state) => {
+      state.presentation = presentation;
+      state.currentSlideId = presentation.slides[0]?.id ?? '';
+      state.selectedElementIds = [];
+      state.history = [presentation];
+      state.historyIndex = 0;
+    });
+    return true;
+  }
+  return false;
+},
+```
+
+- [ ] **Step 2: Add auto-save and load to editor route**
+
+```typescript
+// src/routes/editor.$id.tsx
+
+import { useEffect } from 'react';
+
+function EditorPage() {
+  const { id } = Route.useParams();
+  const { loadFromStorage, saveToStorage, presentation } = useEditorStore();
+
+  useKeyboard();
+
+  // Load presentation on mount
+  useEffect(() => {
+    if (id !== 'new') {
+      loadFromStorage(id);
+    }
+  }, [id, loadFromStorage]);
+
+  // Auto-save every 30 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      saveToStorage();
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [saveToStorage]);
+
+  // Save on beforeunload
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      saveToStorage();
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [saveToStorage]);
+
+  // ... rest of component
+}
+```
+
+- [ ] **Step 3: Commit**
+
+```bash
+git add src/stores/editor-store.ts src/routes/editor.$id.tsx
+git commit -m "feat: add auto-save and load from IndexedDB"
+```
+
+---
+
+### Task 7.3: Create Home Page with Presentation List
+
+**Files:**
+- Modify: `src/routes/index.tsx`
+
+- [ ] **Step 1: Update home page**
+
+```typescript
+// src/routes/index.tsx
+
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Plus, FileText, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { listPresentations, deletePresentation } from '@/lib/persistence/indexed-db';
+import { createDefaultPresentation } from '@/lib/document/defaults';
+import { savePresentation } from '@/lib/persistence/indexed-db';
+import type { Presentation } from '@/lib/document/types';
+
+export const Route = createFileRoute('/')({ component: HomePage });
+
+function HomePage() {
+  const navigate = useNavigate();
+  const [presentations, setPresentations] = useState<Presentation[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadPresentations();
+  }, []);
+
+  const loadPresentations = async () => {
+    setLoading(true);
+    const list = await listPresentations();
+    setPresentations(list);
+    setLoading(false);
+  };
+
+  const handleCreate = async () => {
+    const newPresentation = createDefaultPresentation();
+    await savePresentation(newPresentation);
+    navigate({ to: '/editor/$id', params: { id: newPresentation.id } });
+  };
+
+  const handleDelete = async (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (confirm('Delete this presentation?')) {
+      await deletePresentation(id);
+      loadPresentations();
+    }
+  };
+
+  const handleOpen = (id: string) => {
+    navigate({ to: '/editor/$id', params: { id } });
+  };
+
+  return (
+    <div className="container mx-auto max-w-4xl py-8">
+      <div className="mb-8 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Presentations</h1>
+          <p className="text-muted-foreground">Create and manage your presentations</p>
+        </div>
+        <Button onClick={handleCreate} className="gap-2">
+          <Plus className="h-4 w-4" />
+          New Presentation
+        </Button>
+      </div>
+
+      {loading ? (
+        <p className="text-muted-foreground">Loading...</p>
+      ) : presentations.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12">
+            <FileText className="mb-4 h-12 w-12 text-muted-foreground" />
+            <p className="mb-4 text-muted-foreground">No presentations yet</p>
+            <Button onClick={handleCreate} className="gap-2">
+              <Plus className="h-4 w-4" />
+              Create your first presentation
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {presentations.map((p) => (
+            <Card
+              key={p.id}
+              className="cursor-pointer transition-colors hover:bg-muted/50"
+              onClick={() => handleOpen(p.id)}
+            >
+              <CardHeader className="pb-2">
+                <div className="flex items-start justify-between">
+                  <CardTitle className="text-base">{p.title}</CardTitle>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={(e) => handleDelete(p.id, e)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+                <CardDescription>
+                  {p.slides.length} slide{p.slides.length !== 1 ? 's' : ''}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <p className="text-xs text-muted-foreground">
+                  Updated {new Date(p.meta.updatedAt).toLocaleDateString()}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+- [ ] **Step 2: Commit**
+
+```bash
+git add src/routes/index.tsx
+git commit -m "feat: add home page with presentation list"
+```
+
+---
+
+**End of Chunk 4-7**
 
 ---
