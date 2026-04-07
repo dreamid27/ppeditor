@@ -3,7 +3,7 @@
 import JSZip from 'jszip';
 import type { Presentation, Slide, SlideElement } from '@/lib/document/types';
 import type { ImportResult, ImportWarning } from './types';
-import { xmlParser, parseColor, ensureArray } from './pptx-parser';
+import { xmlParser, xmlParserOrdered, parseColor, ensureArray } from './pptx-parser';
 import { convertTextElement } from './converters/text-converter';
 import { convertShapeElement } from './converters/shape-converter';
 import { convertImageElement } from './converters/image-converter';
@@ -69,7 +69,7 @@ export async function importPptx(file: File): Promise<ImportResult> {
     if (!slideXml) continue;
 
     const slideData = xmlParser.parse(slideXml);
-    const slide = await parseSlide(slideData, i, slidePath, zip, warnings);
+    const slide = await parseSlide(slideData, i, slidePath, zip, warnings, slideXml);
     slides.push(slide);
   }
 
@@ -91,12 +91,41 @@ export async function importPptx(file: File): Promise<ImportResult> {
   return { presentation: result, warnings };
 }
 
+// Type for preserveOrder parser output
+type OrderedElement = {
+  [key: string]: Array<OrderedElement> | string | Record<string, unknown> | undefined;
+};
+
+/**
+ * Find spTree children in preserveOrder format
+ */
+function findSpTreeChildren(orderedData: Array<OrderedElement>): Array<OrderedElement> {
+  // Navigate: sld -> cSld -> spTree -> children
+  for (const item of orderedData) {
+    if (item.sld) {
+      const sldChildren = item.sld as Array<OrderedElement>;
+      for (const sldChild of sldChildren) {
+        if (sldChild.cSld) {
+          const cSldChildren = sldChild.cSld as Array<OrderedElement>;
+          for (const cSldChild of cSldChildren) {
+            if (cSldChild.spTree) {
+              return cSldChild.spTree as Array<OrderedElement>;
+            }
+          }
+        }
+      }
+    }
+  }
+  return [];
+}
+
 async function parseSlide(
   slideData: Record<string, unknown>,
   slideIndex: number,
   slidePath: string,
   zip: JSZip,
-  warnings: ImportWarning[]
+  warnings: ImportWarning[],
+  slideXml: string
 ): Promise<Slide> {
   const elements: SlideElement[] = [];
   let zIndex = 0;
@@ -108,79 +137,81 @@ async function parseSlide(
     ? ensureArray(xmlParser.parse(slideRelsXml).Relationships?.Relationship)
     : [];
 
-  // sld may be an array due to isArray config in parser
+  // Parse with ordered parser to preserve element order (for correct z-index)
+  const orderedData = xmlParserOrdered.parse(slideXml) as Array<OrderedElement>;
+  const spTreeChildren = findSpTreeChildren(orderedData);
+
+  // Process elements in document order (first = back, last = front)
+  for (const child of spTreeChildren) {
+    const childKeys = Object.keys(child).filter(k => k !== ':@');
+    if (childKeys.length === 0) continue;
+
+    const tagName = childKeys[0];
+
+    if (tagName === 'sp') {
+      // Shape or text element - use regular parser for this element
+      const shapeData = xmlParser.parse(`<sp>${serializeOrderedElement(child[tagName] as Array<OrderedElement>, child[':@'] as Record<string, unknown> | undefined)}</sp>`).sp;
+      const shape = Array.isArray(shapeData) ? shapeData[0] : shapeData;
+
+      if (shape?.txBody) {
+        const textElement = convertTextElement(shape as Parameters<typeof convertTextElement>[0], zIndex++);
+        if (textElement) {
+          elements.push(textElement);
+          continue;
+        }
+      }
+
+      const { element, warning } = convertShapeElement(shape as Parameters<typeof convertShapeElement>[0], slideIndex, zIndex++);
+      if (element) {
+        elements.push(element);
+      }
+      if (warning) {
+        warnings.push(warning);
+      }
+    } else if (tagName === 'pic') {
+      // Picture element
+      const picData = xmlParser.parse(`<pic>${serializeOrderedElement(child[tagName] as Array<OrderedElement>, child[':@'] as Record<string, unknown> | undefined)}</pic>`).pic;
+      const pic = Array.isArray(picData) ? picData[0] : picData;
+
+      const { element, warning } = await convertImageElement(
+        pic as Parameters<typeof convertImageElement>[0],
+        slideIndex,
+        zIndex++,
+        slideRels as Parameters<typeof convertImageElement>[3],
+        zip
+      );
+      if (element) {
+        elements.push(element);
+      }
+      if (warning) {
+        warnings.push(warning);
+      }
+    } else if (tagName === 'graphicFrame') {
+      // Unsupported element
+      const gfData = xmlParser.parse(`<graphicFrame>${serializeOrderedElement(child[tagName] as Array<OrderedElement>, child[':@'] as Record<string, unknown> | undefined)}</graphicFrame>`).graphicFrame;
+      const gf = Array.isArray(gfData) ? gfData[0] : gfData;
+
+      const graphic = (gf as { graphic?: { graphicData?: Record<string, unknown> } })?.graphic?.graphicData;
+      let elementType = 'unknown';
+
+      if (graphic?.tbl) elementType = 'table';
+      else if (graphic?.chart) elementType = 'chart';
+      else if (graphic?.dgm) elementType = 'SmartArt';
+
+      warnings.push({
+        slideIndex,
+        type: 'unsupported_element',
+        message: `Unsupported element: ${elementType}`,
+        elementType,
+      });
+    }
+    // Skip nvGrpSpPr, grpSpPr and other non-element children
+  }
+
+  // Parse background from regular parser data
   const sldArray = ensureArray(slideData.sld);
   const sld = sldArray[0] as Record<string, unknown> | undefined;
   const cSld = sld?.cSld as Record<string, unknown> | undefined;
-  const spTree = cSld?.spTree as Record<string, unknown> | undefined;
-
-  if (!spTree) {
-    return {
-      id: uuidv4(),
-      background: { type: 'solid', color: '#FFFFFF' },
-      elements: [],
-    };
-  }
-
-  // Parse shapes (includes text boxes)
-  const shapes = ensureArray(spTree.sp) as Array<Record<string, unknown>>;
-  for (const shape of shapes) {
-    // Check if it's a text element (has txBody)
-    if (shape.txBody) {
-      const textElement = convertTextElement(shape as Parameters<typeof convertTextElement>[0], zIndex++);
-      if (textElement) {
-        elements.push(textElement);
-        continue;
-      }
-    }
-
-    // Try as shape
-    const { element, warning } = convertShapeElement(shape as Parameters<typeof convertShapeElement>[0], slideIndex, zIndex++);
-    if (element) {
-      elements.push(element);
-    }
-    if (warning) {
-      warnings.push(warning);
-    }
-  }
-
-  // Parse pictures
-  const pictures = ensureArray(spTree.pic) as Array<Record<string, unknown>>;
-  for (const pic of pictures) {
-    const { element, warning } = await convertImageElement(
-      pic as Parameters<typeof convertImageElement>[0],
-      slideIndex,
-      zIndex++,
-      slideRels as Parameters<typeof convertImageElement>[3],
-      zip
-    );
-    if (element) {
-      elements.push(element);
-    }
-    if (warning) {
-      warnings.push(warning);
-    }
-  }
-
-  // Check for unsupported elements
-  const graphicFrames = ensureArray(spTree.graphicFrame) as Array<Record<string, unknown>>;
-  for (const gf of graphicFrames) {
-    const graphic = (gf as { graphic?: { graphicData?: Record<string, unknown> } }).graphic?.graphicData;
-    let elementType = 'unknown';
-
-    if (graphic?.tbl) elementType = 'table';
-    else if (graphic?.chart) elementType = 'chart';
-    else if (graphic?.dgm) elementType = 'SmartArt';
-
-    warnings.push({
-      slideIndex,
-      type: 'unsupported_element',
-      message: `Unsupported element: ${elementType}`,
-      elementType,
-    });
-  }
-
-  // Parse background
   const bgColor = parseSlideBackground(cSld);
 
   return {
@@ -188,6 +219,47 @@ async function parseSlide(
     background: { type: 'solid', color: bgColor },
     elements,
   };
+}
+
+/**
+ * Serialize ordered element back to XML string for re-parsing
+ * This is a workaround to use existing converters with preserveOrder data
+ */
+function serializeOrderedElement(children: Array<OrderedElement>, attrs?: Record<string, unknown>): string {
+  let result = '';
+
+  // Add attributes
+  if (attrs) {
+    for (const [key, value] of Object.entries(attrs)) {
+      if (key.startsWith('@_')) {
+        result = ` ${key.slice(2)}="${value}"` + result;
+      }
+    }
+  }
+
+  // Add children
+  for (const child of children) {
+    const childKeys = Object.keys(child).filter(k => k !== ':@');
+    for (const tagName of childKeys) {
+      const childContent = child[tagName];
+      const childAttrs = child[':@'] || {};
+
+      let attrStr = '';
+      for (const [key, value] of Object.entries(childAttrs)) {
+        if (key.startsWith('@_')) {
+          attrStr += ` ${key.slice(2)}="${value}"`;
+        }
+      }
+
+      if (Array.isArray(childContent) && childContent.length > 0) {
+        result += `<${tagName}${attrStr}>${serializeOrderedElement(childContent as Array<OrderedElement>)}</${tagName}>`;
+      } else {
+        result += `<${tagName}${attrStr}/>`;
+      }
+    }
+  }
+
+  return result;
 }
 
 function parseSlideBackground(cSld: Record<string, unknown> | undefined): string {

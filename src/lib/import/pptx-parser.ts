@@ -16,6 +16,15 @@ export const xmlParser = new XMLParser({
   },
 });
 
+// XML parser that preserves element order (for slide parsing)
+// This is needed to correctly determine z-order of elements
+export const xmlParserOrdered = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: '@_',
+  removeNSPrefix: true,
+  preserveOrder: true,
+});
+
 /**
  * Convert EMUs to points
  * 914400 EMUs = 1 inch = 72 points
