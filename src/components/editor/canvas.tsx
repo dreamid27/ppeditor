@@ -5,8 +5,9 @@ import { Stage, Layer, Rect } from 'react-konva';
 import { useEditorStore } from '@/stores/editor-store';
 import { ShapeNode } from './elements/shape-node';
 import { TextNode } from './elements/text-node';
+import { ImageNode } from './elements/image-node';
 import type Konva from 'konva';
-import type { ShapeElement, TextElement } from '@/lib/document/types';
+import type { ShapeElement, TextElement, ImageElement } from '@/lib/document/types';
 
 const CANVAS_PADDING = 48;
 
@@ -100,6 +101,16 @@ export function Canvas() {
                     <TextNode
                       key={element.id}
                       element={element as TextElement}
+                      isSelected={isSelected}
+                      stageWidth={dimensions.width}
+                      stageHeight={dimensions.height}
+                    />
+                  );
+                case 'image':
+                  return (
+                    <ImageNode
+                      key={element.id}
+                      element={element as ImageElement}
                       isSelected={isSelected}
                       stageWidth={dimensions.width}
                       stageHeight={dimensions.height}

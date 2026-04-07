@@ -1,5 +1,6 @@
 // src/components/editor/toolbar.tsx
 
+import { useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -8,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useEditorStore } from '@/stores/editor-store';
-import { createShapeElement, createTextElement } from '@/lib/document/defaults';
+import { createShapeElement, createTextElement, createImageElement } from '@/lib/document/defaults';
 import type { ShapeType } from '@/lib/document/types';
 import {
   MousePointer2,
@@ -31,6 +32,7 @@ const shapes: { type: ShapeType; icon: React.ReactNode; label: string }[] = [
 ];
 
 export function Toolbar() {
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { tool, setTool, currentSlideId, addElement, pushHistory } =
     useEditorStore();
 
@@ -46,6 +48,33 @@ export function Toolbar() {
     const element = createTextElement();
     addElement(currentSlideId, element);
     setTool('select');
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const src = event.target?.result as string;
+
+      // Get image dimensions
+      const img = new window.Image();
+      img.onload = () => {
+        pushHistory();
+        const element = createImageElement(src, {
+          width: img.width,
+          height: img.height,
+        });
+        addElement(currentSlideId, element);
+        setTool('select');
+      };
+      img.src = src;
+    };
+    reader.readAsDataURL(file);
+
+    // Reset input
+    e.target.value = '';
   };
 
   return (
@@ -104,6 +133,13 @@ export function Toolbar() {
       </DropdownMenu>
 
       {/* Image Upload */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleImageUpload}
+        className="hidden"
+      />
       <Button
         variant="ghost"
         size="icon"
@@ -111,7 +147,7 @@ export function Toolbar() {
           'h-10 w-10',
           tool === 'image' && 'bg-accent text-accent-foreground'
         )}
-        onClick={() => setTool('image')}
+        onClick={() => fileInputRef.current?.click()}
         title="Image"
       >
         <Image className="h-5 w-5" />
