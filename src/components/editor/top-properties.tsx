@@ -19,7 +19,15 @@ import {
   Plus,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { TextElement, ShapeElement, ImageElement } from '@/lib/document/types';
+import type { TextElement, ShapeElement, ImageElement, Fill } from '@/lib/document/types';
+
+/**
+ * Get displayable color from Fill (handles gradients by returning first stop color)
+ */
+function getFillColor(fill: Fill): string {
+  if (typeof fill === 'string') return fill;
+  return fill.stops[0]?.color || '#000000';
+}
 
 const fonts = [
   'Figtree Variable',
@@ -282,7 +290,7 @@ function ShapeTopProperties({ element }: { element: ShapeElement }) {
         <span className="text-xs text-muted-foreground">Fill</span>
         <Input
           type="color"
-          value={element.style.fill}
+          value={getFillColor(element.style.fill)}
           onChange={(e) =>
             handleChangeWithHistory({
               style: { ...element.style, fill: e.target.value },

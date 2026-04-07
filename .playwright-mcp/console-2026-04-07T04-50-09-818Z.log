@@ -1,0 +1,50 @@
+[    1497ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/node_modules/.vite/deps/react-dom_client.js?v=4b2f4bf9:19834
+[   89607ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:155:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[   94827ms] NotFoundError: Failed to execute 'transaction' on 'IDBDatabase': One of the specified object stores was not found.
+    at request.onsuccess (eval at evaluate (:302:30), <anonymous>:7:21)
+[  119605ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:155:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  149609ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:155:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  179608ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:155:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  209606ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:155:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  239603ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:155:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  269606ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:155:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  299602ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:155:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  329602ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:155:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  359609ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:155:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  376625ms] [WARNING] %c[Server]%c color: #9333ea; font-weight: bold; color: inherit; Warning: A notFoundError was encountered on the route with ID "__root__", but a notFoundComponent option was not configured, nor was a router level defaultNotFoundComponent configured. Consider configuring at least one of these to avoid TanStack Router's overly generic defaultNotFoundComponent (<p>Not Found</p>) @ http://localhost:3000/src/routes/__root.tsx:116
+[  378528ms] [WARNING] %c[Server]%c color: #9333ea; font-weight: bold; color: inherit; Warning: A notFoundError was encountered on the route with ID "__root__", but a notFoundComponent option was not configured, nor was a router level defaultNotFoundComponent configured. Consider configuring at least one of these to avoid TanStack Router's overly generic defaultNotFoundComponent (<p>Not Found</p>) @ http://localhost:3000/src/routes/__root.tsx:116
+[  389257ms] [WARNING] %c[Server]%c color: #9333ea; font-weight: bold; color: inherit; Warning: A notFoundError was encountered on the route with ID "__root__", but a notFoundComponent option was not configured, nor was a router level defaultNotFoundComponent configured. Consider configuring at least one of these to avoid TanStack Router's overly generic defaultNotFoundComponent (<p>Not Found</p>) @ http://localhost:3000/src/routes/__root.tsx:116
+[  389603ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:155:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  391753ms] [WARNING] %c[Server]%c color: #9333ea; font-weight: bold; color: inherit; Warning: A notFoundError was encountered on the route with ID "__root__", but a notFoundComponent option was not configured, nor was a router level defaultNotFoundComponent configured. Consider configuring at least one of these to avoid TanStack Router's overly generic defaultNotFoundComponent (<p>Not Found</p>) @ http://localhost:3000/src/routes/__root.tsx:116
+[  419607ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:155:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  427365ms] [WARNING] %c[Server]%c color: #9333ea; font-weight: bold; color: inherit; Warning: A notFoundError was encountered on the route with ID "__root__", but a notFoundComponent option was not configured, nor was a router level defaultNotFoundComponent configured. Consider configuring at least one of these to avoid TanStack Router's overly generic defaultNotFoundComponent (<p>Not Found</p>) @ http://localhost:3000/src/routes/__root.tsx:116
+[  449602ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:155:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  479605ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:155:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7

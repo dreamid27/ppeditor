@@ -1,9 +1,9 @@
 // src/components/editor/elements/shape-node.tsx
 
 import { useRef, useEffect } from 'react';
-import { Rect, Ellipse, RegularPolygon, Arrow, Line, Transformer } from 'react-konva';
+import { Rect, Ellipse, RegularPolygon, Arrow, Line, Path, Transformer } from 'react-konva';
 import type Konva from 'konva';
-import type { ShapeElement } from '@/lib/document/types';
+import type { ShapeElement, Fill } from '@/lib/document/types';
 import { useEditorStore } from '@/stores/editor-store';
 import { SLIDE_WIDTH_PT, SLIDE_HEIGHT_PT } from '@/lib/document/defaults';
 
@@ -12,6 +12,59 @@ interface ShapeNodeProps {
   isSelected: boolean;
   stageWidth: number;
   stageHeight: number;
+}
+
+/**
+ * Convert hex color + opacity to rgba string
+ */
+function hexToRgba(hex: string, opacity: number): string {
+  const cleanHex = hex.startsWith('#') ? hex.slice(1) : hex;
+  const r = parseInt(cleanHex.slice(0, 2), 16);
+  const g = parseInt(cleanHex.slice(2, 4), 16);
+  const b = parseInt(cleanHex.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+}
+
+/**
+ * Convert Fill to Konva fill props
+ */
+function getKonvaFillProps(
+  fill: Fill,
+  width: number,
+  height: number
+): Record<string, unknown> {
+  if (typeof fill === 'string') {
+    return { fill };
+  }
+
+  // Linear gradient
+  const { angle, stops } = fill;
+  const radians = (angle * Math.PI) / 180;
+
+  // Calculate gradient endpoints based on angle
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+
+  // Gradient line through center
+  const startX = width / 2 - (cos * width) / 2;
+  const startY = height / 2 - (sin * height) / 2;
+  const endX = width / 2 + (cos * width) / 2;
+  const endY = height / 2 + (sin * height) / 2;
+
+  // Convert stops to Konva format: [pos, color, pos, color, ...]
+  // Use RGBA to support per-stop opacity
+  const colorStops: (number | string)[] = [];
+  for (const stop of stops) {
+    colorStops.push(stop.position);
+    const color = hexToRgba(stop.color, stop.opacity ?? 1);
+    colorStops.push(color);
+  }
+
+  return {
+    fillLinearGradientStartPoint: { x: startX, y: startY },
+    fillLinearGradientEndPoint: { x: endX, y: endY },
+    fillLinearGradientColorStops: colorStops,
+  };
 }
 
 export function ShapeNode({
@@ -98,13 +151,15 @@ export function ShapeNode({
     });
   };
 
+  // Get fill props (handles solid colors and gradients)
+  const fillProps = getKonvaFillProps(element.style.fill, width, height);
+
   const commonProps = {
     ref: shapeRef as any,
     x,
     y,
     rotation: element.rotation,
     opacity: element.opacity,
-    fill: element.style.fill,
     stroke: element.style.stroke,
     strokeWidth: element.style.strokeWidth,
     draggable: !element.locked,
@@ -120,6 +175,7 @@ export function ShapeNode({
         return (
           <Rect
             {...commonProps}
+            {...fillProps}
             width={width}
             height={height}
             cornerRadius={element.style.cornerRadius || 0}
@@ -129,6 +185,7 @@ export function ShapeNode({
         return (
           <Ellipse
             {...commonProps}
+            {...fillProps}
             x={x + width / 2}
             y={y + height / 2}
             radiusX={width / 2}
@@ -139,6 +196,7 @@ export function ShapeNode({
         return (
           <RegularPolygon
             {...commonProps}
+            {...fillProps}
             x={x + width / 2}
             y={y + height / 2}
             sides={3}
@@ -149,6 +207,7 @@ export function ShapeNode({
         return (
           <Arrow
             {...commonProps}
+            {...fillProps}
             points={[0, height / 2, width, height / 2]}
             pointerLength={20}
             pointerWidth={20}
@@ -158,7 +217,22 @@ export function ShapeNode({
         return (
           <Line
             {...commonProps}
+            {...fillProps}
             points={[0, 0, width, height]}
+          />
+        );
+      case 'path':
+        // Scale factor to fit path's viewBox coordinates into element's pixel size
+        const scalePathX = width / (element.viewBox?.width || 1);
+        const scalePathY = height / (element.viewBox?.height || 1);
+
+        return (
+          <Path
+            {...commonProps}
+            {...fillProps}
+            data={element.pathData || ''}
+            scaleX={scalePathX}
+            scaleY={scalePathY}
           />
         );
       default:

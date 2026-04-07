@@ -1,11 +1,23 @@
 // src/lib/export/pptx-exporter.ts
 
 import PptxGenJS from 'pptxgenjs';
-import type { Presentation, ShapeElement, TextElement, ImageElement } from '@/lib/document/types';
+import type { Presentation, ShapeElement, TextElement, ImageElement, Fill } from '@/lib/document/types';
 
 // Convert points to inches (1 inch = 72 points)
 function pointsToInches(points: number): number {
   return points / 72;
+}
+
+/**
+ * Get hex color from Fill (handles gradients by returning first stop color)
+ */
+function getFillColorHex(fill: Fill): string {
+  if (typeof fill === 'string') {
+    return fill.replace('#', '');
+  }
+  // For gradients, use first stop color
+  const color = fill.stops[0]?.color || '#000000';
+  return color.replace('#', '');
 }
 
 function addShapeToSlide(pptxSlide: PptxGenJS.Slide, element: ShapeElement) {
@@ -23,7 +35,7 @@ function addShapeToSlide(pptxSlide: PptxGenJS.Slide, element: ShapeElement) {
     w,
     h,
     fill: {
-      color: element.style.fill.replace('#', ''),
+      color: getFillColorHex(element.style.fill),
       transparency,
     },
     rotate: element.rotation,

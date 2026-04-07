@@ -1,0 +1,13 @@
+- generic [ref=e2]:
+  - generic [ref=e3]:
+    - generic [ref=e4]:
+      - heading "Presentations" [level=1] [ref=e5]
+      - paragraph [ref=e6]: Create and manage your presentations
+    - generic [ref=e7]:
+      - button "Import PPTX" [ref=e8]:
+        - img
+        - text: Import PPTX
+      - button "New Presentation" [ref=e9]:
+        - img
+        - text: New Presentation
+  - paragraph [ref=e10]: Loading...
