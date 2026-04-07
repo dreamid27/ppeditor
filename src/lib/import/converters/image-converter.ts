@@ -7,7 +7,10 @@ import { v4 as uuidv4 } from 'uuid';
 import type JSZip from 'jszip';
 
 interface BlipFill {
-  blip?: { '@_embed'?: string };
+  blip?: {
+    '@_embed'?: string;
+    alphaModFix?: { '@_amt'?: string };
+  };
 }
 
 interface PicProps {
@@ -98,6 +101,14 @@ export async function convertImageElement(
     rotation = parseInt(xfrm['@_rot'], 10) / 60000;
   }
 
+  // Parse opacity from alphaModFix
+  let opacity = 1;
+  const alphaModFix = picNode.blipFill?.blip?.alphaModFix;
+  if (alphaModFix?.['@_amt']) {
+    // amt is in 1/1000ths of a percent (40000 = 40% = 0.4)
+    opacity = parseInt(alphaModFix['@_amt'], 10) / 100000;
+  }
+
   return {
     element: {
       id: uuidv4(),
@@ -105,7 +116,7 @@ export async function convertImageElement(
       position,
       size,
       rotation,
-      opacity: 1,
+      opacity,
       locked: false,
       zIndex,
       src,
