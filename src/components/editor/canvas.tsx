@@ -3,14 +3,16 @@
 import { useRef, useEffect, useState } from 'react';
 import { Stage, Layer, Rect } from 'react-konva';
 import { useEditorStore } from '@/stores/editor-store';
+import { ShapeNode } from './elements/shape-node';
 import type Konva from 'konva';
+import type { ShapeElement } from '@/lib/document/types';
 
 const CANVAS_PADDING = 48;
 
 export function Canvas() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const { getCurrentSlide, clearSelection } = useEditorStore();
+  const { getCurrentSlide, selectedElementIds, clearSelection } = useEditorStore();
   const currentSlide = getCurrentSlide();
 
   // Calculate stage dimensions to fit container while maintaining 16:9
@@ -39,7 +41,6 @@ export function Canvas() {
   }, []);
 
   const handleStageClick = (e: Konva.KonvaEventObject<MouseEvent>) => {
-    // Click on empty area clears selection
     if (e.target === e.target.getStage()) {
       clearSelection();
     }
@@ -49,6 +50,11 @@ export function Canvas() {
     currentSlide?.background.type === 'solid'
       ? currentSlide.background.color
       : '#ffffff';
+
+  // Sort elements by zIndex
+  const sortedElements = [...(currentSlide?.elements || [])].sort(
+    (a, b) => a.zIndex - b.zIndex
+  );
 
   return (
     <div
@@ -72,6 +78,22 @@ export function Canvas() {
               fill={backgroundColor}
               listening={false}
             />
+
+            {/* Elements */}
+            {sortedElements.map((element) => {
+              if (element.type === 'shape') {
+                return (
+                  <ShapeNode
+                    key={element.id}
+                    element={element as ShapeElement}
+                    isSelected={selectedElementIds.includes(element.id)}
+                    stageWidth={dimensions.width}
+                    stageHeight={dimensions.height}
+                  />
+                );
+              }
+              return null;
+            })}
           </Layer>
         </Stage>
       </div>
