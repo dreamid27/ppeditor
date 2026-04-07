@@ -3,11 +3,14 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Plus, FileText, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Plus, FileText, Trash2, Upload } from 'lucide-react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { listPresentations, deletePresentation, savePresentation } from '@/lib/persistence/indexed-db';
 import { createDefaultPresentation } from '@/lib/document/defaults';
 import type { Presentation } from '@/lib/document/types';
+import { importPptx } from '@/lib/import/pptx-importer';
+import { showToast } from '@/hooks/use-toast';
+import { ToastContainer } from '@/components/ui/toast';
 
 export const Route = createFileRoute('/')({ component: HomePage });
 
@@ -15,6 +18,9 @@ function HomePage() {
   const navigate = useNavigate();
   const [presentations, setPresentations] = useState<Presentation[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isImporting, setIsImporting] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     loadPresentations();
@@ -45,17 +51,103 @@ function HomePage() {
     navigate({ to: '/editor/$id', params: { id } });
   };
 
+  const handleImport = useCallback(async (file: File) => {
+    if (!file.name.endsWith('.pptx')) {
+      showToast('Please select a .pptx file', 'error');
+      return;
+    }
+
+    setIsImporting(true);
+    try {
+      const { presentation, warnings } = await importPptx(file);
+      await savePresentation(presentation);
+
+      if (warnings.length > 0) {
+        const counts: Record<string, number> = {};
+        warnings.forEach((w) => {
+          const key = w.elementType || w.type;
+          counts[key] = (counts[key] || 0) + 1;
+        });
+        const summary = Object.entries(counts)
+          .map(([type, count]) => `${count} ${type}${count > 1 ? 's' : ''}`)
+          .join(', ');
+        showToast(`Imported with skipped elements: ${summary}`, 'warning');
+      } else {
+        showToast('Presentation imported successfully', 'success');
+      }
+
+      navigate({ to: '/editor/$id', params: { id: presentation.id } });
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : 'Failed to import file',
+        'error'
+      );
+    } finally {
+      setIsImporting(false);
+    }
+  }, [navigate]);
+
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleImport(file);
+    e.target.value = '';
+  };
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file) handleImport(file);
+  }, [handleImport]);
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragOver(false);
+  };
+
   return (
-    <div className="container mx-auto max-w-4xl py-8">
+    <div
+      className="container relative mx-auto max-w-4xl py-8"
+      onDrop={handleDrop}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+    >
+      {isDragOver && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center rounded-lg border-2 border-dashed border-primary bg-primary/10">
+          <p className="text-lg font-medium text-primary">Drop .pptx file here</p>
+        </div>
+      )}
+
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">Presentations</h1>
           <p className="text-muted-foreground">Create and manage your presentations</p>
         </div>
-        <Button onClick={handleCreate} className="gap-2">
-          <Plus className="h-4 w-4" />
-          New Presentation
-        </Button>
+        <div className="flex gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pptx"
+            onChange={handleFileSelect}
+            className="hidden"
+          />
+          <Button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isImporting}
+            variant="outline"
+          >
+            <Upload className="mr-2 h-4 w-4" />
+            {isImporting ? 'Importing...' : 'Import PPTX'}
+          </Button>
+          <Button onClick={handleCreate} className="gap-2">
+            <Plus className="h-4 w-4" />
+            New Presentation
+          </Button>
+        </div>
       </div>
 
       {loading ? (
@@ -104,6 +196,8 @@ function HomePage() {
           ))}
         </div>
       )}
+
+      <ToastContainer />
     </div>
   );
 }
