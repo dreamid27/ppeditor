@@ -228,11 +228,13 @@ async function parseSlide(
 function serializeOrderedElement(children: Array<OrderedElement>, attrs?: Record<string, unknown>): string {
   let result = '';
 
-  // Add attributes
+  // Add attributes to result (these go in the parent tag, handled by caller)
   if (attrs) {
     for (const [key, value] of Object.entries(attrs)) {
       if (key.startsWith('@_')) {
-        result = ` ${key.slice(2)}="${value}"` + result;
+        // Escape XML special characters in attribute values
+        const escapedValue = String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        result = ` ${key.slice(2)}="${escapedValue}"` + result;
       }
     }
   }
@@ -242,12 +244,21 @@ function serializeOrderedElement(children: Array<OrderedElement>, attrs?: Record
     const childKeys = Object.keys(child).filter(k => k !== ':@');
     for (const tagName of childKeys) {
       const childContent = child[tagName];
-      const childAttrs = child[':@'] || {};
+      const childAttrs = (child[':@'] || {}) as Record<string, unknown>;
+
+      // Handle text nodes (#text in preserveOrder format)
+      if (tagName === '#text') {
+        // Escape XML special characters in text content
+        const textContent = String(childContent).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        result += textContent;
+        continue;
+      }
 
       let attrStr = '';
       for (const [key, value] of Object.entries(childAttrs)) {
         if (key.startsWith('@_')) {
-          attrStr += ` ${key.slice(2)}="${value}"`;
+          const escapedValue = String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          attrStr += ` ${key.slice(2)}="${escapedValue}"`;
         }
       }
 
