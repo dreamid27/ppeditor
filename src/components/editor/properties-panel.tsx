@@ -2,7 +2,8 @@
 
 import { useEditorStore } from '@/stores/editor-store';
 import { ShapeProperties } from '@/components/properties/shape-properties';
-import type { ShapeElement } from '@/lib/document/types';
+import { TextProperties } from '@/components/properties/text-properties';
+import type { ShapeElement, TextElement } from '@/lib/document/types';
 
 export function PropertiesPanel() {
   const { getSelectedElements } = useEditorStore();
@@ -31,7 +32,7 @@ export function PropertiesPanel() {
       case 'shape':
         return <ShapeProperties element={element as ShapeElement} />;
       case 'text':
-        return <p className="text-sm text-muted-foreground">Text properties coming soon</p>;
+        return <TextProperties element={element as TextElement} />;
       case 'image':
         return <p className="text-sm text-muted-foreground">Image properties coming soon</p>;
       default:
