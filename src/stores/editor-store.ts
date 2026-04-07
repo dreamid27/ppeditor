@@ -54,6 +54,12 @@ interface EditorActions {
   deleteElement: (slideId: string, elementId: string) => void;
   deleteSelectedElements: () => void;
 
+  // Z-Index Ordering
+  bringForward: (elementId: string) => void;
+  sendBackward: (elementId: string) => void;
+  bringToFront: (elementId: string) => void;
+  sendToBack: (elementId: string) => void;
+
   // Tools
   setTool: (tool: Tool) => void;
 
@@ -213,6 +219,83 @@ export const useEditorStore = create<EditorState & EditorActions>()(
           state.selectedElementIds = [];
           state.presentation.meta.updatedAt = new Date().toISOString();
         }
+      }),
+
+    // Z-Index Ordering Actions
+    bringForward: (elementId) =>
+      set((state) => {
+        const slide = state.presentation.slides.find(
+          (s) => s.id === state.currentSlideId
+        );
+        if (!slide) return;
+
+        const sortedElements = [...slide.elements].sort((a, b) => a.zIndex - b.zIndex);
+        const currentIndex = sortedElements.findIndex((e) => e.id === elementId);
+        if (currentIndex === -1 || currentIndex === sortedElements.length - 1) return;
+
+        // Swap zIndex with the next element
+        const current = sortedElements[currentIndex];
+        const next = sortedElements[currentIndex + 1];
+        const tempZIndex = current.zIndex;
+        current.zIndex = next.zIndex;
+        next.zIndex = tempZIndex;
+
+        state.presentation.meta.updatedAt = new Date().toISOString();
+      }),
+
+    sendBackward: (elementId) =>
+      set((state) => {
+        const slide = state.presentation.slides.find(
+          (s) => s.id === state.currentSlideId
+        );
+        if (!slide) return;
+
+        const sortedElements = [...slide.elements].sort((a, b) => a.zIndex - b.zIndex);
+        const currentIndex = sortedElements.findIndex((e) => e.id === elementId);
+        if (currentIndex === -1 || currentIndex === 0) return;
+
+        // Swap zIndex with the previous element
+        const current = sortedElements[currentIndex];
+        const prev = sortedElements[currentIndex - 1];
+        const tempZIndex = current.zIndex;
+        current.zIndex = prev.zIndex;
+        prev.zIndex = tempZIndex;
+
+        state.presentation.meta.updatedAt = new Date().toISOString();
+      }),
+
+    bringToFront: (elementId) =>
+      set((state) => {
+        const slide = state.presentation.slides.find(
+          (s) => s.id === state.currentSlideId
+        );
+        if (!slide) return;
+
+        const element = slide.elements.find((e) => e.id === elementId);
+        if (!element) return;
+
+        const maxZIndex = Math.max(...slide.elements.map((e) => e.zIndex));
+        if (element.zIndex === maxZIndex) return;
+
+        element.zIndex = maxZIndex + 1;
+        state.presentation.meta.updatedAt = new Date().toISOString();
+      }),
+
+    sendToBack: (elementId) =>
+      set((state) => {
+        const slide = state.presentation.slides.find(
+          (s) => s.id === state.currentSlideId
+        );
+        if (!slide) return;
+
+        const element = slide.elements.find((e) => e.id === elementId);
+        if (!element) return;
+
+        const minZIndex = Math.min(...slide.elements.map((e) => e.zIndex));
+        if (element.zIndex === minZIndex) return;
+
+        element.zIndex = minZIndex - 1;
+        state.presentation.meta.updatedAt = new Date().toISOString();
       }),
 
     // Tool Actions
