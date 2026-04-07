@@ -49,7 +49,7 @@ export async function importPptx(file: File): Promise<ImportResult> {
 
   // Get slide IDs from presentation
   const sldIdLst = presentation.sldIdLst;
-  const slideIds = ensureArray(sldIdLst?.sldId) as Array<{ '@_id': string; '@_rid': string }>;
+  const slideIds = ensureArray(sldIdLst?.sldId) as Array<{ '@_id': string }>;
 
   if (slideIds.length === 0) {
     throw new Error('This presentation has no slides');
@@ -60,7 +60,8 @@ export async function importPptx(file: File): Promise<ImportResult> {
 
   for (let i = 0; i < slideIds.length; i++) {
     const slideId = slideIds[i];
-    const rel = relationships.find((r) => r['@_Id'] === slideId['@_rid']);
+    // Note: r:id becomes just @_id after removeNSPrefix
+    const rel = relationships.find((r) => r['@_Id'] === slideId['@_id']);
     if (!rel) continue;
 
     const slidePath = `ppt/${rel['@_Target'].replace('../', '')}`;
@@ -107,9 +108,11 @@ async function parseSlide(
     ? ensureArray(xmlParser.parse(slideRelsXml).Relationships?.Relationship)
     : [];
 
-  const sld = slideData.sld as Record<string, unknown>;
-  const cSld = sld?.cSld as Record<string, unknown>;
-  const spTree = cSld?.spTree as Record<string, unknown>;
+  // sld may be an array due to isArray config in parser
+  const sldArray = ensureArray(slideData.sld);
+  const sld = sldArray[0] as Record<string, unknown> | undefined;
+  const cSld = sld?.cSld as Record<string, unknown> | undefined;
+  const spTree = cSld?.spTree as Record<string, unknown> | undefined;
 
   if (!spTree) {
     return {
@@ -187,7 +190,7 @@ async function parseSlide(
   };
 }
 
-function parseSlideBackground(cSld: Record<string, unknown>): string {
+function parseSlideBackground(cSld: Record<string, unknown> | undefined): string {
   const bg = cSld?.bg as Record<string, unknown>;
   if (!bg) return '#FFFFFF';
 
