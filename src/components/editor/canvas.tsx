@@ -4,8 +4,9 @@ import { useRef, useEffect, useState } from 'react';
 import { Stage, Layer, Rect } from 'react-konva';
 import { useEditorStore } from '@/stores/editor-store';
 import { ShapeNode } from './elements/shape-node';
+import { TextNode } from './elements/text-node';
 import type Konva from 'konva';
-import type { ShapeElement } from '@/lib/document/types';
+import type { ShapeElement, TextElement } from '@/lib/document/types';
 
 const CANVAS_PADDING = 48;
 
@@ -81,18 +82,32 @@ export function Canvas() {
 
             {/* Elements */}
             {sortedElements.map((element) => {
-              if (element.type === 'shape') {
-                return (
-                  <ShapeNode
-                    key={element.id}
-                    element={element as ShapeElement}
-                    isSelected={selectedElementIds.includes(element.id)}
-                    stageWidth={dimensions.width}
-                    stageHeight={dimensions.height}
-                  />
-                );
+              const isSelected = selectedElementIds.includes(element.id);
+
+              switch (element.type) {
+                case 'shape':
+                  return (
+                    <ShapeNode
+                      key={element.id}
+                      element={element as ShapeElement}
+                      isSelected={isSelected}
+                      stageWidth={dimensions.width}
+                      stageHeight={dimensions.height}
+                    />
+                  );
+                case 'text':
+                  return (
+                    <TextNode
+                      key={element.id}
+                      element={element as TextElement}
+                      isSelected={isSelected}
+                      stageWidth={dimensions.width}
+                      stageHeight={dimensions.height}
+                    />
+                  );
+                default:
+                  return null;
               }
-              return null;
             })}
           </Layer>
         </Stage>

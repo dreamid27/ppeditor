@@ -7,8 +7,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useEditorStore, type Tool } from '@/stores/editor-store';
-import { createShapeElement } from '@/lib/document/defaults';
+import { useEditorStore } from '@/stores/editor-store';
+import { createShapeElement, createTextElement } from '@/lib/document/defaults';
 import type { ShapeType } from '@/lib/document/types';
 import {
   MousePointer2,
@@ -21,11 +21,6 @@ import {
   Minus,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-const tools: { id: Tool; icon: React.ReactNode; label: string }[] = [
-  { id: 'select', icon: <MousePointer2 className="h-5 w-5" />, label: 'Select' },
-  { id: 'text', icon: <Type className="h-5 w-5" />, label: 'Text' },
-];
 
 const shapes: { type: ShapeType; icon: React.ReactNode; label: string }[] = [
   { type: 'rectangle', icon: <Square className="h-4 w-4" />, label: 'Rectangle' },
@@ -46,23 +41,42 @@ export function Toolbar() {
     setTool('select');
   };
 
+  const handleAddText = () => {
+    pushHistory();
+    const element = createTextElement();
+    addElement(currentSlideId, element);
+    setTool('select');
+  };
+
   return (
     <div className="flex w-14 flex-col items-center gap-1 border-r bg-muted/30 py-2">
-      {tools.map((t) => (
-        <Button
-          key={t.id}
-          variant="ghost"
-          size="icon"
-          className={cn(
-            'h-10 w-10',
-            tool === t.id && 'bg-accent text-accent-foreground'
-          )}
-          onClick={() => setTool(t.id)}
-          title={t.label}
-        >
-          {t.icon}
-        </Button>
-      ))}
+      {/* Select Tool */}
+      <Button
+        variant="ghost"
+        size="icon"
+        className={cn(
+          'h-10 w-10',
+          tool === 'select' && 'bg-accent text-accent-foreground'
+        )}
+        onClick={() => setTool('select')}
+        title="Select (V)"
+      >
+        <MousePointer2 className="h-5 w-5" />
+      </Button>
+
+      {/* Text Tool */}
+      <Button
+        variant="ghost"
+        size="icon"
+        className={cn(
+          'h-10 w-10',
+          tool === 'text' && 'bg-accent text-accent-foreground'
+        )}
+        onClick={handleAddText}
+        title="Text (T)"
+      >
+        <Type className="h-5 w-5" />
+      </Button>
 
       {/* Shapes Dropdown */}
       <DropdownMenu>
