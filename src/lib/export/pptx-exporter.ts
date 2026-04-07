@@ -1,7 +1,7 @@
 // src/lib/export/pptx-exporter.ts
 
 import PptxGenJS from 'pptxgenjs';
-import type { Presentation, ShapeElement, TextElement, ImageElement, Fill } from '@/lib/document/types';
+import type { Presentation, ShapeElement, TextElement, ImageElement, Fill, LinearGradient } from '@/lib/document/types';
 
 // Convert points to inches (1 inch = 72 points)
 function pointsToInches(points: number): number {
@@ -9,18 +9,61 @@ function pointsToInches(points: number): number {
 }
 
 /**
- * Get hex color from Fill (handles gradients by returning first stop color)
+ * Convert our Fill type to PptxGenJS fill options
  */
-function getFillColorHex(fill: Fill): string {
+function getFillOptions(fill: Fill, transparency: number): PptxGenJS.ShapeFillProps | GradientFillProps {
   if (typeof fill === 'string') {
-    return fill.replace('#', '');
+    // Solid color
+    if (fill === 'transparent') {
+      return { type: 'none' };
+    }
+    return {
+      color: fill.replace('#', ''),
+      transparency,
+    };
   }
-  // For gradients, use first stop color
-  const color = fill.stops[0]?.color || '#000000';
-  return color.replace('#', '');
+
+  // Linear gradient
+  return convertGradientToFill(fill, transparency);
 }
 
-function addShapeToSlide(pptxSlide: PptxGenJS.Slide, element: ShapeElement) {
+/**
+ * Gradient fill options (PptxGenJS supports this but types are incomplete)
+ */
+interface GradientFillProps {
+  type: 'gradient';
+  gradientType: 'linear' | 'radial';
+  rotate?: number;
+  stops: Array<{ position: number; color: string }>;
+  transparency?: number;
+}
+
+/**
+ * Convert LinearGradient to PptxGenJS gradient fill
+ */
+function convertGradientToFill(gradient: LinearGradient, transparency: number): GradientFillProps {
+  // PptxGenJS gradient angles: 0 = left-to-right, 90 = top-to-bottom
+  // Our angles use the same convention, so direct mapping works
+  const rotationAngle = gradient.angle;
+
+  // Convert our stops to PptxGenJS format
+  // PptxGenJS expects: [{ position: 0-100, color: 'RRGGBB' }, ...]
+  const colorStops = gradient.stops.map(stop => ({
+    position: Math.round(stop.position * 100), // 0-1 to 0-100
+    color: stop.color.replace('#', ''),
+  }));
+
+  return {
+    type: 'gradient',
+    gradientType: 'linear',
+    rotate: rotationAngle,
+    stops: colorStops,
+    transparency,
+  };
+}
+
+
+function addShapeToSlide(pptxSlide: PptxGenJS.Slide, element: ShapeElement): string | null {
   const x = pointsToInches(element.position.x);
   const y = pointsToInches(element.position.y);
   const w = pointsToInches(element.size.width);
@@ -29,15 +72,16 @@ function addShapeToSlide(pptxSlide: PptxGenJS.Slide, element: ShapeElement) {
   // Convert opacity (0-1) to transparency (0-100, where 100 = fully transparent)
   const transparency = Math.round((1 - element.opacity) * 100);
 
+  // Get fill options (handles both solid colors and gradients)
+  const fillOptions = getFillOptions(element.style.fill, transparency);
+
   const shapeOptions: PptxGenJS.ShapeProps = {
     x,
     y,
     w,
     h,
-    fill: {
-      color: getFillColorHex(element.style.fill),
-      transparency,
-    },
+    // PptxGenJS supports gradients at runtime but types are incomplete
+    fill: fillOptions as PptxGenJS.ShapeFillProps,
     rotate: element.rotation,
   };
 
@@ -76,7 +120,18 @@ function addShapeToSlide(pptxSlide: PptxGenJS.Slide, element: ShapeElement) {
     case 'arrow':
       pptxSlide.addShape('rightArrow', shapeOptions);
       break;
+    case 'path':
+      // PptxGenJS doesn't support arbitrary SVG paths
+      // Export as a rectangle with the same fill as a fallback
+      // TODO: Could rasterize to image for better fidelity
+      console.warn('Path shape exported as rectangle (SVG paths not supported in PPTX export)');
+      pptxSlide.addShape('rect', shapeOptions);
+      return 'Path shape converted to rectangle (custom paths not supported)';
+    default:
+      return `Unknown shape type: ${element.shapeType}`;
   }
+
+  return null;
 }
 
 function addTextToSlide(pptxSlide: PptxGenJS.Slide, element: TextElement) {
@@ -121,13 +176,19 @@ function addImageToSlide(pptxSlide: PptxGenJS.Slide, element: ImageElement) {
   });
 }
 
-export async function exportToPptx(presentation: Presentation): Promise<void> {
+export interface ExportResult {
+  warnings: string[];
+}
+
+export async function exportToPptx(presentation: Presentation): Promise<ExportResult> {
   const pptx = new PptxGenJS();
+  const warnings: string[] = [];
 
   pptx.title = presentation.title;
   pptx.layout = 'LAYOUT_16x9';
 
-  for (const slide of presentation.slides) {
+  for (let slideIndex = 0; slideIndex < presentation.slides.length; slideIndex++) {
+    const slide = presentation.slides[slideIndex];
     const pptxSlide = pptx.addSlide();
 
     // Set background
@@ -140,9 +201,13 @@ export async function exportToPptx(presentation: Presentation): Promise<void> {
 
     for (const element of sortedElements) {
       switch (element.type) {
-        case 'shape':
-          addShapeToSlide(pptxSlide, element as ShapeElement);
+        case 'shape': {
+          const warning = addShapeToSlide(pptxSlide, element as ShapeElement);
+          if (warning) {
+            warnings.push(`Slide ${slideIndex + 1}: ${warning}`);
+          }
           break;
+        }
         case 'text':
           addTextToSlide(pptxSlide, element as TextElement);
           break;
@@ -154,4 +219,6 @@ export async function exportToPptx(presentation: Presentation): Promise<void> {
   }
 
   await pptx.writeFile({ fileName: `${presentation.title}.pptx` });
+
+  return { warnings };
 }

@@ -122,25 +122,7 @@ async function parseSlide(
     };
   }
 
-  // Parse pictures FIRST (typically backgrounds, should be at lowest z-index)
-  const pictures = ensureArray(spTree.pic) as Array<Record<string, unknown>>;
-  for (const pic of pictures) {
-    const { element, warning } = await convertImageElement(
-      pic as Parameters<typeof convertImageElement>[0],
-      slideIndex,
-      zIndex++,
-      slideRels as Parameters<typeof convertImageElement>[3],
-      zip
-    );
-    if (element) {
-      elements.push(element);
-    }
-    if (warning) {
-      warnings.push(warning);
-    }
-  }
-
-  // Parse shapes (includes text boxes) - these go on top of pictures
+  // Parse shapes (includes text boxes)
   const shapes = ensureArray(spTree.sp) as Array<Record<string, unknown>>;
   for (const shape of shapes) {
     // Check if it's a text element (has txBody)
@@ -154,6 +136,24 @@ async function parseSlide(
 
     // Try as shape
     const { element, warning } = convertShapeElement(shape as Parameters<typeof convertShapeElement>[0], slideIndex, zIndex++);
+    if (element) {
+      elements.push(element);
+    }
+    if (warning) {
+      warnings.push(warning);
+    }
+  }
+
+  // Parse pictures
+  const pictures = ensureArray(spTree.pic) as Array<Record<string, unknown>>;
+  for (const pic of pictures) {
+    const { element, warning } = await convertImageElement(
+      pic as Parameters<typeof convertImageElement>[0],
+      slideIndex,
+      zIndex++,
+      slideRels as Parameters<typeof convertImageElement>[3],
+      zip
+    );
     if (element) {
       elements.push(element);
     }

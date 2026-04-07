@@ -40,8 +40,7 @@ const fonts = [
 ];
 
 export function TopProperties() {
-  const { getSelectedElements, currentSlideId, updateElement, pushHistory } =
-    useEditorStore();
+  const { getSelectedElements } = useEditorStore();
   const selectedElements = getSelectedElements();
 
   if (selectedElements.length === 0) {

@@ -20,7 +20,11 @@ export function TopBar() {
   const canRedo = historyIndex < history.length - 1;
 
   const handleExportPptx = async () => {
-    await exportToPptx(presentation);
+    const result = await exportToPptx(presentation);
+    if (result.warnings.length > 0) {
+      console.warn('Export warnings:', result.warnings);
+      // Could show toast notification here if desired
+    }
   };
 
   return (
