@@ -17,6 +17,10 @@ import {
   Bold,
   Minus,
   Plus,
+  ArrowUp,
+  ArrowDown,
+  ChevronsUp,
+  ChevronsDown,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TextElement, ShapeElement, ImageElement, Fill } from '@/lib/document/types';
@@ -38,6 +42,67 @@ const fonts = [
   'Georgia',
   'Verdana',
 ];
+
+function ArrangeButtons({ elementId }: { elementId: string }) {
+  const { bringForward, sendBackward, bringToFront, sendToBack, pushHistory } =
+    useEditorStore();
+
+  return (
+    <>
+      <div className="h-6 w-px bg-border" />
+      <div className="flex items-center gap-0.5">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          onClick={() => {
+            pushHistory();
+            sendToBack(elementId);
+          }}
+          title="Send to back"
+        >
+          <ChevronsDown className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          onClick={() => {
+            pushHistory();
+            sendBackward(elementId);
+          }}
+          title="Send backward"
+        >
+          <ArrowDown className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          onClick={() => {
+            pushHistory();
+            bringForward(elementId);
+          }}
+          title="Bring forward"
+        >
+          <ArrowUp className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          onClick={() => {
+            pushHistory();
+            bringToFront(elementId);
+          }}
+          title="Bring to front"
+        >
+          <ChevronsUp className="h-4 w-4" />
+        </Button>
+      </div>
+    </>
+  );
+}
 
 export function TopProperties() {
   const { getSelectedElements } = useEditorStore();
@@ -266,6 +331,8 @@ function TextTopProperties({ element }: { element: TextElement }) {
           className="h-8 w-16 text-center"
         />
       </div>
+
+      <ArrangeButtons elementId={element.id} />
     </div>
   );
 }
@@ -409,6 +476,8 @@ function ShapeTopProperties({ element }: { element: ShapeElement }) {
           className="h-8 w-16 text-center"
         />
       </div>
+
+      <ArrangeButtons elementId={element.id} />
     </div>
   );
 }
@@ -514,6 +583,8 @@ function ImageTopProperties({ element }: { element: ImageElement }) {
           max={360}
         />
       </div>
+
+      <ArrangeButtons elementId={element.id} />
     </div>
   );
 }
