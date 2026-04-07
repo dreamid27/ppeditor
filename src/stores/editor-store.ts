@@ -11,6 +11,7 @@ import {
   createDefaultPresentation,
   createDefaultSlide,
 } from '@/lib/document/defaults';
+import { savePresentation, loadPresentation } from '@/lib/persistence/indexed-db';
 
 export type Tool = 'select' | 'text' | 'shape' | 'image';
 
@@ -60,6 +61,10 @@ interface EditorActions {
   pushHistory: () => void;
   undo: () => void;
   redo: () => void;
+
+  // Persistence
+  saveToStorage: () => Promise<void>;
+  loadFromStorage: (id: string) => Promise<boolean>;
 
   // Helpers
   getCurrentSlide: () => Slide | undefined;
@@ -252,6 +257,28 @@ export const useEditorStore = create<EditorState & EditorActions>()(
           state.selectedElementIds = [];
         }
       }),
+
+    // Persistence Actions
+    saveToStorage: async () => {
+      const { presentation } = get();
+      presentation.meta.updatedAt = new Date().toISOString();
+      await savePresentation(presentation);
+    },
+
+    loadFromStorage: async (id: string) => {
+      const presentation = await loadPresentation(id);
+      if (presentation) {
+        set((state) => {
+          state.presentation = presentation;
+          state.currentSlideId = presentation.slides[0]?.id ?? '';
+          state.selectedElementIds = [];
+          state.history = [presentation];
+          state.historyIndex = 0;
+        });
+        return true;
+      }
+      return false;
+    },
 
     // Helpers
     getCurrentSlide: () => {
