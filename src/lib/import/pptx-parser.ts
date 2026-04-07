@@ -2,6 +2,7 @@
 
 import { XMLParser } from 'fast-xml-parser';
 import { EMU_PER_POINT } from './types';
+import type { LinearGradient, GradientStop, Fill } from '@/lib/document/types';
 
 // XML parser configured for OOXML
 export const xmlParser = new XMLParser({
@@ -88,4 +89,110 @@ export function parseAlignment(algn: string | undefined): 'left' | 'center' | 'r
 export function ensureArray<T>(value: T | T[] | undefined): T[] {
   if (value === undefined) return [];
   return Array.isArray(value) ? value : [value];
+}
+
+/**
+ * Convert hex color + opacity to rgba string
+ */
+export function hexToRgba(hex: string, opacity: number): string {
+  // Remove # if present
+  const cleanHex = hex.startsWith('#') ? hex.slice(1) : hex;
+  const r = parseInt(cleanHex.slice(0, 2), 16);
+  const g = parseInt(cleanHex.slice(2, 4), 16);
+  const b = parseInt(cleanHex.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+}
+
+/**
+ * Parse OOXML gradient fill to LinearGradient
+ * Returns null for unsupported gradient types (radial, etc.)
+ */
+export function parseGradientFill(
+  gradFill: Record<string, unknown> | undefined
+): LinearGradient | null {
+  if (!gradFill) return null;
+
+  // Check for linear gradient
+  const lin = gradFill.lin as Record<string, string> | undefined;
+  if (!lin) {
+    // Not a linear gradient (could be radial, path, etc.)
+    return null;
+  }
+
+  // Parse angle: OOXML uses 60000ths of a degree
+  const angValue = lin['@_ang'] || '0';
+  const angle = parseInt(angValue, 10) / 60000;
+
+  // Parse gradient stops
+  const gsLst = gradFill.gsLst as Record<string, unknown> | undefined;
+  if (!gsLst) return null;
+
+  const gsArray = ensureArray(gsLst.gs) as Array<Record<string, unknown>>;
+  if (gsArray.length === 0) return null;
+
+  const stops: GradientStop[] = [];
+
+  for (const gs of gsArray) {
+    // Position: 1/1000ths of a percent
+    const posValue = gs['@_pos'] as string | undefined;
+    const position = posValue ? parseInt(posValue, 10) / 100000 : 0;
+
+    // Color
+    let color = '#000000';
+    let opacity = 1;
+
+    const srgbClr = gs.srgbClr as Record<string, unknown> | undefined;
+    const schemeClr = gs.schemeClr as Record<string, unknown> | undefined;
+
+    if (srgbClr) {
+      color = `#${srgbClr['@_val'] || '000000'}`;
+      // Check for alpha
+      const alpha = srgbClr.alpha as Record<string, string> | undefined;
+      if (alpha?.['@_val']) {
+        opacity = parseInt(alpha['@_val'], 10) / 100000;
+      }
+    } else if (schemeClr) {
+      // Use scheme color mapping
+      color = parseColor({ schemeClr });
+    }
+
+    stops.push({ position, color, opacity });
+  }
+
+  // Sort stops by position
+  stops.sort((a, b) => a.position - b.position);
+
+  return {
+    type: 'linear',
+    angle,
+    stops,
+  };
+}
+
+/**
+ * Parse fill from shape properties
+ * Checks gradient, solid, and noFill in order
+ */
+export function parseFill(spPr: Record<string, unknown> | undefined): Fill {
+  if (!spPr) return '#000000';
+
+  // 1. Check for gradient fill
+  if (spPr.gradFill) {
+    const gradient = parseGradientFill(spPr.gradFill as Record<string, unknown>);
+    if (gradient) return gradient;
+    // Gradient parsing failed, fall back to first color or solid
+  }
+
+  // 2. Check for solid fill
+  if (spPr.solidFill) {
+    return parseColor(spPr.solidFill as Record<string, unknown>);
+  }
+
+  // 3. Check for no fill
+  if (spPr.noFill !== undefined) {
+    return 'transparent';
+  }
+
+  // 4. Default
+  return '#000000';
 }
