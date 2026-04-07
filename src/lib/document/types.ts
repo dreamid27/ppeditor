@@ -35,10 +35,24 @@ export interface BaseElement {
   zIndex: number;
 }
 
-export type ShapeType = 'rectangle' | 'ellipse' | 'triangle' | 'arrow' | 'line';
+export type ShapeType = 'rectangle' | 'ellipse' | 'triangle' | 'arrow' | 'line' | 'path';
+
+export interface GradientStop {
+  position: number;  // 0-1 (0% to 100%)
+  color: string;     // hex color
+  opacity?: number;  // 0-1, defaults to 1
+}
+
+export interface LinearGradient {
+  type: 'linear';
+  angle: number;     // degrees, 0 = left-to-right, 90 = top-to-bottom
+  stops: GradientStop[];
+}
+
+export type Fill = string | LinearGradient;
 
 export interface ShapeStyle {
-  fill: string;
+  fill: Fill;
   stroke: string;
   strokeWidth: number;
   cornerRadius?: number;
@@ -48,6 +62,11 @@ export interface ShapeElement extends BaseElement {
   type: 'shape';
   shapeType: ShapeType;
   style: ShapeStyle;
+  pathData?: string;       // SVG path data for 'path' shapeType
+  viewBox?: {              // Original coordinate system for path scaling
+    width: number;
+    height: number;
+  };
 }
 
 export interface TextStyle {
