@@ -6,12 +6,15 @@ import { Toolbar } from '@/components/editor/toolbar';
 import { Canvas } from '@/components/editor/canvas';
 import { PropertiesPanel } from '@/components/editor/properties-panel';
 import { SlideList } from '@/components/editor/slide-list';
+import { useKeyboard } from '@/hooks/use-keyboard';
 
 export const Route = createFileRoute('/editor/$id')({
   component: EditorPage,
 });
 
 function EditorPage() {
+  useKeyboard();
+
   return (
     <div className="flex h-screen flex-col">
       <TopBar />
