@@ -1,0 +1,3 @@
+[      62ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3002/src/stores/editor-store.ts:155:35)
+    at handleBeforeUnload (http://localhost:3002/src/routes/editor.$id.tsx?t=1775535321995&tsr-split=component:35:7)

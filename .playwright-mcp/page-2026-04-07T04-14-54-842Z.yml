@@ -1,0 +1,12 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - generic [ref=e3]:
+      - generic [ref=e4]:
+        - heading "Presentations" [level=1] [ref=e5]
+        - paragraph [ref=e6]: Create and manage your presentations
+      - button "New Presentation" [ref=e7]:
+        - img
+        - text: New Presentation
+    - paragraph [ref=e8]: Loading...
+  - button "Open TanStack Devtools" [ref=e9] [cursor=pointer]:
+    - img "TanStack Devtools" [ref=e10]

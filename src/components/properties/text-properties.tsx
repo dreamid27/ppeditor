@@ -45,6 +45,74 @@ export function TextProperties({ element }: TextPropertiesProps) {
   return (
     <div className="space-y-4">
       <div>
+        <h4 className="mb-2 text-xs font-medium uppercase text-muted-foreground">
+          Position
+        </h4>
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <Label className="text-xs">X (%)</Label>
+            <Input
+              type="number"
+              value={Math.round(element.position.x * 100)}
+              onChange={(e) =>
+                handleChangeWithHistory({
+                  position: {
+                    ...element.position,
+                    x: Number(e.target.value) / 100,
+                  },
+                })
+              }
+              className="h-8"
+              min={0}
+              max={100}
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Y (%)</Label>
+            <Input
+              type="number"
+              value={Math.round(element.position.y * 100)}
+              onChange={(e) =>
+                handleChangeWithHistory({
+                  position: {
+                    ...element.position,
+                    y: Number(e.target.value) / 100,
+                  },
+                })
+              }
+              className="h-8"
+              min={0}
+              max={100}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <h4 className="mb-2 text-xs font-medium uppercase text-muted-foreground">
+          Size
+        </h4>
+        <div>
+          <Label className="text-xs">Width (%)</Label>
+          <Input
+            type="number"
+            value={Math.round(element.size.width * 100)}
+            onChange={(e) =>
+              handleChangeWithHistory({
+                size: {
+                  ...element.size,
+                  width: Number(e.target.value) / 100,
+                },
+              })
+            }
+            className="h-8"
+            min={1}
+            max={100}
+          />
+        </div>
+      </div>
+
+      <div>
         <Label className="text-xs">Content</Label>
         <Input
           value={element.content}

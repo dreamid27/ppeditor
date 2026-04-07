@@ -1,0 +1,16 @@
+- generic [ref=e2]:
+  - generic [ref=e3]:
+    - generic [ref=e4]:
+      - heading "Presentations" [level=1] [ref=e5]
+      - paragraph [ref=e6]: Create and manage your presentations
+    - button "New Presentation" [ref=e7]:
+      - img
+      - text: New Presentation
+  - generic [ref=e9] [cursor=pointer]:
+    - generic [ref=e10]:
+      - generic [ref=e11]:
+        - generic [ref=e12]: Untitled Presentation
+        - button [ref=e13]:
+          - img
+      - generic [ref=e14]: 1 slide
+    - paragraph [ref=e16]: Updated 4/7/2026

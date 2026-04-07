@@ -5,6 +5,7 @@ import { Image as KonvaImage, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import type { ImageElement } from '@/lib/document/types';
 import { useEditorStore } from '@/stores/editor-store';
+import { SLIDE_WIDTH_PT, SLIDE_HEIGHT_PT } from '@/lib/document/defaults';
 
 interface ImageNodeProps {
   element: ImageElement;
@@ -32,19 +33,23 @@ export function ImageNode({
     img.onload = () => setImage(img);
   }, [element.src]);
 
-  // Convert percentage to pixels
-  const x = element.position.x * stageWidth;
-  const y = element.position.y * stageHeight;
-  const width = element.size.width * stageWidth;
-  const height = element.size.height * stageHeight;
+  // Scale factor: convert points to pixels
+  const scaleX = stageWidth / SLIDE_WIDTH_PT;
+  const scaleY = stageHeight / SLIDE_HEIGHT_PT;
 
-  // Attach transformer when selected
+  // Convert points to pixels
+  const x = element.position.x * scaleX;
+  const y = element.position.y * scaleY;
+  const width = element.size.width * scaleX;
+  const height = element.size.height * scaleY;
+
+  // Attach transformer when selected (also re-run when image loads)
   useEffect(() => {
     if (isSelected && transformerRef.current && imageRef.current) {
       transformerRef.current.nodes([imageRef.current]);
       transformerRef.current.getLayer()?.batchDraw();
     }
-  }, [isSelected]);
+  }, [isSelected, image]);
 
   const handleSelect = () => {
     selectElements([element.id]);
@@ -52,10 +57,11 @@ export function ImageNode({
 
   const handleDragEnd = (e: Konva.KonvaEventObject<DragEvent>) => {
     pushHistory();
+    // Convert pixels back to points
     updateElement(currentSlideId, element.id, {
       position: {
-        x: e.target.x() / stageWidth,
-        y: e.target.y() / stageHeight,
+        x: e.target.x() / scaleX,
+        y: e.target.y() / scaleY,
       },
     });
   };
@@ -66,20 +72,21 @@ export function ImageNode({
 
     pushHistory();
 
-    const scaleX = node.scaleX();
-    const scaleY = node.scaleY();
+    const nodeScaleX = node.scaleX();
+    const nodeScaleY = node.scaleY();
 
     node.scaleX(1);
     node.scaleY(1);
 
+    // Convert pixels back to points
     updateElement(currentSlideId, element.id, {
       position: {
-        x: node.x() / stageWidth,
-        y: node.y() / stageHeight,
+        x: node.x() / scaleX,
+        y: node.y() / scaleY,
       },
       size: {
-        width: (node.width() * scaleX) / stageWidth,
-        height: (node.height() * scaleY) / stageHeight,
+        width: (node.width() * nodeScaleX) / scaleX,
+        height: (node.height() * nodeScaleY) / scaleY,
       },
       rotation: node.rotation(),
     });

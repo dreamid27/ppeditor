@@ -3,6 +3,7 @@ import { Text, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import type { TextElement } from '@/lib/document/types';
 import { useEditorStore } from '@/stores/editor-store';
+import { SLIDE_WIDTH_PT, SLIDE_HEIGHT_PT } from '@/lib/document/defaults';
 
 interface TextNodeProps {
   element: TextElement;
@@ -23,11 +24,16 @@ export function TextNode({
   const { currentSlideId, selectElements, updateElement, pushHistory } =
     useEditorStore();
 
-  // Convert percentage to pixels
-  const x = element.position.x * stageWidth;
-  const y = element.position.y * stageHeight;
-  const width = element.size.width * stageWidth;
-  const fontSize = element.style.fontSize * (stageHeight / 1080); // Scale font size
+  // Scale factor: convert points to pixels
+  const scaleX = stageWidth / SLIDE_WIDTH_PT;
+  const scaleY = stageHeight / SLIDE_HEIGHT_PT;
+
+  // Convert points to pixels
+  const x = element.position.x * scaleX;
+  const y = element.position.y * scaleY;
+  const width = element.size.width * scaleX;
+  // Scale font size proportionally
+  const fontSize = element.style.fontSize * scaleY;
 
   // Attach transformer when selected
   useEffect(() => {
@@ -52,68 +58,84 @@ export function TextNode({
     // Hide text node while editing
     textNode.hide();
 
-    // Get position relative to stage container
-    const textPosition = textNode.absolutePosition();
     const stageContainer = stage.container();
 
-    // Create textarea overlay
-    const textarea = document.createElement('textarea');
-    stageContainer.appendChild(textarea);
+    // Ensure container is positioned for absolute children
+    stageContainer.style.position = 'relative';
 
-    textarea.value = element.content;
-    textarea.style.position = 'absolute';
-    textarea.style.top = `${textPosition.y}px`;
-    textarea.style.left = `${textPosition.x}px`;
-    textarea.style.width = `${width}px`;
-    textarea.style.fontSize = `${fontSize}px`;
-    textarea.style.fontFamily = element.style.fontFamily;
-    textarea.style.fontWeight = String(element.style.fontWeight);
-    textarea.style.color = element.style.color;
-    textarea.style.textAlign = element.style.align;
-    textarea.style.lineHeight = String(element.style.lineHeight);
-    textarea.style.border = '2px solid #3b82f6';
-    textarea.style.borderRadius = '4px';
-    textarea.style.padding = '4px';
-    textarea.style.margin = '0';
-    textarea.style.overflow = 'hidden';
-    textarea.style.background = 'transparent';
-    textarea.style.outline = 'none';
-    textarea.style.resize = 'none';
-    textarea.style.transformOrigin = 'left top';
-    textarea.style.transform = `rotate(${element.rotation}deg)`;
+    // Create contenteditable div overlay (like Canva)
+    const editDiv = document.createElement('div');
+    stageContainer.appendChild(editDiv);
 
-    textarea.focus();
-    textarea.select();
+    editDiv.contentEditable = 'true';
+    editDiv.innerText = element.content;
+    editDiv.style.position = 'absolute';
+    // Use same x, y values as Konva Text for exact positioning
+    editDiv.style.top = `${y}px`;
+    editDiv.style.left = `${x}px`;
+    editDiv.style.width = `${width}px`;
+    editDiv.style.minHeight = `${fontSize * element.style.lineHeight}px`;
+    editDiv.style.fontSize = `${fontSize}px`;
+    editDiv.style.fontFamily = element.style.fontFamily;
+    editDiv.style.fontWeight = String(element.style.fontWeight);
+    editDiv.style.color = element.style.color;
+    editDiv.style.textAlign = element.style.align;
+    editDiv.style.lineHeight = String(element.style.lineHeight);
+    editDiv.style.border = 'none';
+    editDiv.style.padding = '0';
+    editDiv.style.margin = '0';
+    editDiv.style.overflow = 'visible';
+    editDiv.style.background = 'transparent';
+    editDiv.style.outline = 'none';
+    editDiv.style.whiteSpace = 'pre-wrap';
+    editDiv.style.wordWrap = 'break-word';
+    editDiv.style.transformOrigin = 'left top';
+    editDiv.style.transform = `rotate(${element.rotation}deg)`;
+    editDiv.style.cursor = 'text';
+    editDiv.style.boxShadow = '0 0 0 2px rgba(59, 130, 246, 0.5)';
+    editDiv.style.borderRadius = '2px';
+
+    editDiv.focus();
+
+    // Select all text
+    const range = document.createRange();
+    range.selectNodeContents(editDiv);
+    const selection = window.getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
 
     const handleBlur = () => {
       pushHistory();
       updateElement(currentSlideId, element.id, {
-        content: textarea.value,
+        content: editDiv.innerText,
       });
-      textarea.remove();
+      editDiv.remove();
       textNode.show();
       setIsEditing(false);
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        textarea.blur();
+        editDiv.blur();
       }
-      if (e.key === 'Enter' && !e.shiftKey) {
-        textarea.blur();
+      // Allow Enter for new lines, Ctrl/Cmd+Enter to finish
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        editDiv.blur();
       }
     };
 
-    textarea.addEventListener('blur', handleBlur);
-    textarea.addEventListener('keydown', handleKeyDown);
+    editDiv.addEventListener('blur', handleBlur);
+    editDiv.addEventListener('keydown', handleKeyDown);
   };
 
   const handleDragEnd = (e: Konva.KonvaEventObject<DragEvent>) => {
     pushHistory();
+    // Convert pixels back to points
     updateElement(currentSlideId, element.id, {
       position: {
-        x: e.target.x() / stageWidth,
-        y: e.target.y() / stageHeight,
+        x: e.target.x() / scaleX,
+        y: e.target.y() / scaleY,
       },
     });
   };
@@ -124,19 +146,20 @@ export function TextNode({
 
     pushHistory();
 
-    const scaleX = node.scaleX();
+    const nodeScaleX = node.scaleX();
 
     node.scaleX(1);
     node.scaleY(1);
 
+    // Convert pixels back to points
     updateElement(currentSlideId, element.id, {
       position: {
-        x: node.x() / stageWidth,
-        y: node.y() / stageHeight,
+        x: node.x() / scaleX,
+        y: node.y() / scaleY,
       },
       size: {
         ...element.size,
-        width: (node.width() * scaleX) / stageWidth,
+        width: (node.width() * nodeScaleX) / scaleX,
       },
       rotation: node.rotation(),
     });

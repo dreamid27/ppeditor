@@ -5,6 +5,7 @@ import { Rect, Ellipse, RegularPolygon, Arrow, Line, Transformer } from 'react-k
 import type Konva from 'konva';
 import type { ShapeElement } from '@/lib/document/types';
 import { useEditorStore } from '@/stores/editor-store';
+import { SLIDE_WIDTH_PT, SLIDE_HEIGHT_PT } from '@/lib/document/defaults';
 
 interface ShapeNodeProps {
   element: ShapeElement;
@@ -24,11 +25,15 @@ export function ShapeNode({
   const { currentSlideId, selectElements, updateElement, pushHistory } =
     useEditorStore();
 
-  // Convert percentage to pixels
-  const x = element.position.x * stageWidth;
-  const y = element.position.y * stageHeight;
-  const width = element.size.width * stageWidth;
-  const height = element.size.height * stageHeight;
+  // Scale factor: convert points to pixels
+  const scaleX = stageWidth / SLIDE_WIDTH_PT;
+  const scaleY = stageHeight / SLIDE_HEIGHT_PT;
+
+  // Convert points to pixels
+  const x = element.position.x * scaleX;
+  const y = element.position.y * scaleY;
+  const width = element.size.width * scaleX;
+  const height = element.size.height * scaleY;
 
   // Attach transformer when selected
   useEffect(() => {
@@ -44,10 +49,17 @@ export function ShapeNode({
 
   const handleDragEnd = (e: Konva.KonvaEventObject<DragEvent>) => {
     pushHistory();
+
+    // Ellipse and triangle are center-positioned, need to offset back to top-left
+    const isCenterBased = element.shapeType === 'ellipse' || element.shapeType === 'triangle';
+    const offsetX = isCenterBased ? width / 2 : 0;
+    const offsetY = isCenterBased ? height / 2 : 0;
+
+    // Convert pixels back to points
     updateElement(currentSlideId, element.id, {
       position: {
-        x: e.target.x() / stageWidth,
-        y: e.target.y() / stageHeight,
+        x: (e.target.x() - offsetX) / scaleX,
+        y: (e.target.y() - offsetY) / scaleY,
       },
     });
   };
@@ -58,21 +70,29 @@ export function ShapeNode({
 
     pushHistory();
 
-    const scaleX = node.scaleX();
-    const scaleY = node.scaleY();
+    const nodeScaleX = node.scaleX();
+    const nodeScaleY = node.scaleY();
 
     // Reset scale and apply to size
     node.scaleX(1);
     node.scaleY(1);
 
+    // Ellipse and triangle are center-positioned, need to offset back to top-left
+    const isCenterBased = element.shapeType === 'ellipse' || element.shapeType === 'triangle';
+    const newWidth = node.width() * nodeScaleX;
+    const newHeight = node.height() * nodeScaleY;
+    const offsetX = isCenterBased ? newWidth / 2 : 0;
+    const offsetY = isCenterBased ? newHeight / 2 : 0;
+
+    // Convert pixels back to points
     updateElement(currentSlideId, element.id, {
       position: {
-        x: node.x() / stageWidth,
-        y: node.y() / stageHeight,
+        x: (node.x() - offsetX) / scaleX,
+        y: (node.y() - offsetY) / scaleY,
       },
       size: {
-        width: (node.width() * scaleX) / stageWidth,
-        height: (node.height() * scaleY) / stageHeight,
+        width: newWidth / scaleX,
+        height: newHeight / scaleY,
       },
       rotation: node.rotation(),
     });

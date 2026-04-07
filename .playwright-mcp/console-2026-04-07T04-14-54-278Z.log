@@ -1,0 +1,17 @@
+[      69ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3002/src/stores/editor-store.ts:155:35)
+    at handleBeforeUnload (http://localhost:3002/src/routes/editor.$id.tsx?tsr-split=component:35:7)
+[     438ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3002/node_modules/.vite/deps/react-dom_client.js?v=eddb7f00:19834
+[   37490ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3002/node_modules/.vite/deps/react-dom_client.js?v=eddb7f00:19834
+[   68350ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3002/src/stores/editor-store.ts:155:35)
+    at http://localhost:3002/src/routes/editor.$id.tsx?t=1775535321995&tsr-split=component:29:7
+[   98344ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3002/src/stores/editor-store.ts:155:35)
+    at http://localhost:3002/src/routes/editor.$id.tsx?t=1775535321995&tsr-split=component:29:7
+[  128350ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3002/src/stores/editor-store.ts:155:35)
+    at http://localhost:3002/src/routes/editor.$id.tsx?t=1775535321995&tsr-split=component:29:7
+[  158342ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3002/src/stores/editor-store.ts:155:35)
+    at http://localhost:3002/src/routes/editor.$id.tsx?t=1775535321995&tsr-split=component:29:7

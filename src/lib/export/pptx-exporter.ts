@@ -3,31 +3,40 @@
 import PptxGenJS from 'pptxgenjs';
 import type { Presentation, ShapeElement, TextElement, ImageElement } from '@/lib/document/types';
 
-const SLIDE_WIDTH = 10; // inches
-const SLIDE_HEIGHT = 5.625; // 16:9 ratio
-
-function toInches(percentage: number, dimension: 'width' | 'height'): number {
-  return percentage * (dimension === 'width' ? SLIDE_WIDTH : SLIDE_HEIGHT);
+// Convert points to inches (1 inch = 72 points)
+function pointsToInches(points: number): number {
+  return points / 72;
 }
 
 function addShapeToSlide(pptxSlide: PptxGenJS.Slide, element: ShapeElement) {
-  const x = toInches(element.position.x, 'width');
-  const y = toInches(element.position.y, 'height');
-  const w = toInches(element.size.width, 'width');
-  const h = toInches(element.size.height, 'height');
+  const x = pointsToInches(element.position.x);
+  const y = pointsToInches(element.position.y);
+  const w = pointsToInches(element.size.width);
+  const h = pointsToInches(element.size.height);
+
+  // Convert opacity (0-1) to transparency (0-100, where 100 = fully transparent)
+  const transparency = Math.round((1 - element.opacity) * 100);
 
   const shapeOptions: PptxGenJS.ShapeProps = {
     x,
     y,
     w,
     h,
-    fill: { color: element.style.fill.replace('#', '') },
-    line: {
-      color: element.style.stroke.replace('#', ''),
-      width: element.style.strokeWidth,
+    fill: {
+      color: element.style.fill.replace('#', ''),
+      transparency,
     },
     rotate: element.rotation,
   };
+
+  // Only add line/stroke if strokeWidth > 0
+  if (element.style.strokeWidth > 0) {
+    shapeOptions.line = {
+      color: element.style.stroke.replace('#', ''),
+      width: element.style.strokeWidth,
+      transparency,
+    };
+  }
 
   switch (element.shapeType) {
     case 'rectangle':
@@ -47,7 +56,8 @@ function addShapeToSlide(pptxSlide: PptxGenJS.Slide, element: ShapeElement) {
         h,
         line: {
           color: element.style.stroke.replace('#', ''),
-          width: element.style.strokeWidth,
+          width: element.style.strokeWidth || 1,
+          transparency,
         },
       });
       break;
@@ -58,28 +68,35 @@ function addShapeToSlide(pptxSlide: PptxGenJS.Slide, element: ShapeElement) {
 }
 
 function addTextToSlide(pptxSlide: PptxGenJS.Slide, element: TextElement) {
-  const x = toInches(element.position.x, 'width');
-  const y = toInches(element.position.y, 'height');
-  const w = toInches(element.size.width, 'width');
+  const x = pointsToInches(element.position.x);
+  const y = pointsToInches(element.position.y);
+  const w = pointsToInches(element.size.width);
+  const h = pointsToInches(element.size.height);
 
   pptxSlide.addText(element.content, {
     x,
     y,
     w,
+    h,
     fontSize: element.style.fontSize, // PptxGenJS uses points directly
     fontFace: element.style.fontFamily.replace(' Variable', ''),
     color: element.style.color.replace('#', ''),
     bold: element.style.fontWeight >= 600,
     align: element.style.align,
+    valign: 'top', // Align text to top of text box
     rotate: element.rotation,
+    margin: 0, // Remove default padding
   });
 }
 
 function addImageToSlide(pptxSlide: PptxGenJS.Slide, element: ImageElement) {
-  const x = toInches(element.position.x, 'width');
-  const y = toInches(element.position.y, 'height');
-  const w = toInches(element.size.width, 'width');
-  const h = toInches(element.size.height, 'height');
+  const x = pointsToInches(element.position.x);
+  const y = pointsToInches(element.position.y);
+  const w = pointsToInches(element.size.width);
+  const h = pointsToInches(element.size.height);
+
+  // Convert opacity (0-1) to transparency (0-100, where 100 = fully transparent)
+  const transparency = Math.round((1 - element.opacity) * 100);
 
   pptxSlide.addImage({
     data: element.src,
@@ -88,6 +105,7 @@ function addImageToSlide(pptxSlide: PptxGenJS.Slide, element: ImageElement) {
     w,
     h,
     rotate: element.rotation,
+    transparency,
   });
 }
 

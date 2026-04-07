@@ -1,0 +1,88 @@
+- generic [ref=e1]:
+  - generic [ref=e17]:
+    - generic [ref=e18]:
+      - textbox [ref=e20]: Untitled Presentation
+      - generic [ref=e21]:
+        - button "Undo (Ctrl+Z)" [ref=e43]:
+          - img
+        - button "Redo (Ctrl+Shift+Z)" [disabled]:
+          - img
+        - button "Export" [ref=e23]:
+          - img
+          - text: Export
+    - generic [ref=e24]:
+      - generic [ref=e25]:
+        - button "Select (V)" [ref=e26]:
+          - img
+        - button "Text (T)" [active] [ref=e27]:
+          - img
+        - button "Shapes" [ref=e28]:
+          - img
+        - button "Image" [ref=e29]:
+          - img
+      - generic [ref=e34]:
+        - heading "Properties" [level=3] [ref=e35]
+        - generic [ref=e44]:
+          - generic [ref=e45]:
+            - heading "Position" [level=4] [ref=e46]
+            - generic [ref=e47]:
+              - generic [ref=e48]:
+                - generic [ref=e49]: X (%)
+                - spinbutton [ref=e50]: "10"
+              - generic [ref=e51]:
+                - generic [ref=e52]: Y (%)
+                - spinbutton [ref=e53]: "10"
+          - generic [ref=e54]:
+            - heading "Size" [level=4] [ref=e55]
+            - generic [ref=e56]:
+              - generic [ref=e57]: Width (%)
+              - spinbutton [ref=e58]: "30"
+          - generic [ref=e59]:
+            - generic [ref=e60]: Content
+            - textbox [ref=e61]: Double-click to edit
+          - generic [ref=e62]:
+            - heading "Typography" [level=4] [ref=e63]
+            - generic [ref=e64]:
+              - generic [ref=e65]:
+                - generic [ref=e66]: Font Family
+                - combobox [ref=e67]:
+                  - generic [ref=e68]: Figtree Variable
+                  - img
+                - textbox [ref=e69]: Figtree Variable
+              - generic [ref=e70]:
+                - generic [ref=e71]:
+                  - generic [ref=e72]: Font Size
+                  - spinbutton [ref=e73]: "24"
+                - generic [ref=e74]:
+                  - generic [ref=e75]: Weight
+                  - button [ref=e76]:
+                    - img
+              - generic [ref=e77]:
+                - generic [ref=e78]: Alignment
+                - generic [ref=e79]:
+                  - button [ref=e80]:
+                    - img
+                  - button [ref=e81]:
+                    - img
+                  - button [ref=e82]:
+                    - img
+              - generic [ref=e83]:
+                - generic [ref=e84]: Color
+                - generic [ref=e85]:
+                  - textbox [ref=e86]: "#1e293b"
+                  - textbox [ref=e87]: "#1e293b"
+              - generic [ref=e88]:
+                - generic [ref=e89]: Line Height
+                - group [ref=e90]:
+                  - slider [ref=e95]: "150"
+          - generic [ref=e96]:
+            - generic [ref=e97]: Opacity
+            - group [ref=e98]:
+              - slider [ref=e103]: "100"
+    - generic [ref=e37]:
+      - button "1" [ref=e38]:
+        - generic [ref=e39]: "1"
+      - button [ref=e40]:
+        - img
+  - button "Open TanStack Devtools" [ref=e41] [cursor=pointer]:
+    - img "TanStack Devtools" [ref=e42]

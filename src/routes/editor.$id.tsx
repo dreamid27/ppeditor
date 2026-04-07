@@ -3,9 +3,9 @@
 import { useEffect } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { TopBar } from '@/components/editor/top-bar';
+import { TopProperties } from '@/components/editor/top-properties';
 import { Toolbar } from '@/components/editor/toolbar';
 import { Canvas } from '@/components/editor/canvas';
-import { PropertiesPanel } from '@/components/editor/properties-panel';
 import { SlideList } from '@/components/editor/slide-list';
 import { useKeyboard } from '@/hooks/use-keyboard';
 import { useEditorStore } from '@/stores/editor-store';
@@ -47,10 +47,10 @@ function EditorPage() {
   return (
     <div className="flex h-screen flex-col">
       <TopBar />
+      <TopProperties />
       <div className="flex flex-1 overflow-hidden">
         <Toolbar />
         <Canvas />
-        <PropertiesPanel />
       </div>
       <SlideList />
     </div>

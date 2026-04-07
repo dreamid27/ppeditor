@@ -1,0 +1,51 @@
+- generic [ref=e1]:
+  - generic [ref=e9]:
+    - generic [ref=e10]:
+      - textbox [ref=e12]: Untitled Presentation
+      - generic [ref=e13]:
+        - button "Undo (Ctrl+Z)" [ref=e34]:
+          - img
+        - button "Redo (Ctrl+Shift+Z)" [disabled]:
+          - img
+        - button "Export" [ref=e15]:
+          - img
+          - text: Export
+    - generic [ref=e76]:
+      - generic [ref=e77]:
+        - generic [ref=e78]: Fill
+        - textbox [ref=e79] [cursor=pointer]: "#3b82f6"
+      - generic [ref=e81]:
+        - generic [ref=e82]: Stroke
+        - textbox [ref=e83] [cursor=pointer]: "#1e40af"
+      - generic [ref=e85]:
+        - generic [ref=e86]: Stroke W
+        - spinbutton [ref=e87]: "2"
+      - generic [ref=e89]:
+        - generic [ref=e90]: Opacity
+        - spinbutton [ref=e91]: "100"
+      - generic [ref=e93]:
+        - generic [ref=e94]: X
+        - spinbutton [ref=e95]: "10"
+        - generic [ref=e96]: "Y"
+        - spinbutton [ref=e97]: "10"
+      - generic [ref=e99]:
+        - generic [ref=e100]: W
+        - spinbutton [ref=e101]: "20"
+        - generic [ref=e102]: H
+        - spinbutton [ref=e103]: "20"
+    - generic [ref=e19]:
+      - button "Select (V)" [ref=e20]:
+        - img
+      - button "Text (T)" [ref=e21]:
+        - img
+      - button "Shapes" [active] [ref=e22]:
+        - img
+      - button "Image" [ref=e23]:
+        - img
+    - generic [ref=e28]:
+      - button "1" [ref=e29]:
+        - generic [ref=e30]: "1"
+      - button [ref=e31]:
+        - img
+  - button "Open TanStack Devtools" [ref=e32] [cursor=pointer]:
+    - img "TanStack Devtools" [ref=e33]

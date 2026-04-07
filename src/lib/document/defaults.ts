@@ -11,7 +11,10 @@ import type {
   ShapeType,
 } from './types';
 
-// Standard 16:9 slide dimensions (percentage-based internally)
+// PPTX slide dimensions in points (1 inch = 72 points)
+// Standard 16:9 slide: 10" × 5.625"
+export const SLIDE_WIDTH_PT = 720; // 10 inches × 72
+export const SLIDE_HEIGHT_PT = 405; // 5.625 inches × 72
 export const SLIDE_ASPECT_RATIO = 16 / 9;
 export const DEFAULT_SLIDE_WIDTH = 1920;
 export const DEFAULT_SLIDE_HEIGHT = 1080;
@@ -53,8 +56,8 @@ export function createShapeElement(
     id: nanoid(),
     type: 'shape',
     shapeType,
-    position: { x: 0.1, y: 0.1 },
-    size: { width: 0.2, height: 0.2 },
+    position: { x: 72, y: 40 }, // 72pt = 1", 40pt from top
+    size: { width: 144, height: 81 }, // 144pt = 2", 81pt ≈ 1.125"
     rotation: 0,
     opacity: 1,
     locked: false,
@@ -77,8 +80,8 @@ export function createTextElement(
     id: nanoid(),
     type: 'text',
     content,
-    position: { x: 0.1, y: 0.1 },
-    size: { width: 0.3, height: 0.1 },
+    position: { x: 72, y: 40 }, // 72pt = 1", 40pt from top
+    size: { width: 216, height: 40 }, // 216pt = 3", height auto
     rotation: 0,
     opacity: 1,
     locked: false,
@@ -101,15 +104,15 @@ export function createImageElement(
   overrides?: Partial<ImageElement>
 ): ImageElement {
   const aspectRatio = originalSize.width / originalSize.height;
-  const width = 0.3;
-  const height = width / aspectRatio / SLIDE_ASPECT_RATIO;
+  const width = 216; // 216pt = 3"
+  const height = width / aspectRatio;
 
   return {
     id: nanoid(),
     type: 'image',
     src,
     originalSize: { width: originalSize.width, height: originalSize.height },
-    position: { x: 0.1, y: 0.1 },
+    position: { x: 72, y: 40 }, // 72pt = 1", 40pt from top
     size: { width, height },
     rotation: 0,
     opacity: 1,
