@@ -156,6 +156,14 @@ Add `parseGradientFill()` function.
 - `ang` is in 60000ths of a degree: `ang / 60000` → degrees
 - `alpha val` is in 1/1000ths of a percent: `val / 100000` → 0-1 range
 
+#### Gradient Angle Convention
+OOXML gradient angles:
+- 0 = left to right (→)
+- 90 degrees (5400000) = top to bottom (↓)
+- 180 degrees (10800000) = right to left (←)
+
+This maps directly to our internal angle representation. Konva uses start/end points rather than angles, so we convert using trigonometry in `getKonvaFillProps()`.
+
 #### Function Signature
 ```typescript
 export function parseGradientFill(
@@ -196,6 +204,15 @@ export function convertShapeElement(shapeNode, slideIndex, zIndex) {
         warning: null
       };
     }
+    // Path conversion failed
+    return {
+      element: null,
+      warning: {
+        slideIndex,
+        type: 'unsupported_shape',
+        message: 'Failed to parse custom geometry path',
+      }
+    };
   }
 
   // No geometry found
@@ -248,7 +265,7 @@ const alphaModFix = blip?.alphaModFix;
 
 let opacity = 1;
 if (alphaModFix?.['@_amt']) {
-  // amt is percentage * 1000 (40000 = 40%)
+  // amt is in 1/1000ths of a percent (40000 = 40% = 0.4)
   opacity = parseInt(alphaModFix['@_amt'], 10) / 100000;
 }
 
@@ -271,8 +288,15 @@ import { Path } from 'react-konva';
 ```
 
 #### Add Path Rendering Case
+
+**Coordinate System Note**: SVG paths have their origin at (0,0) within the path's coordinate system (defined by viewBox). When rendering:
+- The `x` and `y` props position the path's origin on the canvas
+- The path data uses coordinates relative to this origin
+- `scaleX` and `scaleY` scale the path to fit the element's size
+
 ```typescript
 case 'path':
+  // Scale factor to fit path's viewBox coordinates into element's pixel size
   const scalePathX = width / (element.viewBox?.width || 1);
   const scalePathY = height / (element.viewBox?.height || 1);
 
@@ -286,6 +310,8 @@ case 'path':
     />
   );
 ```
+
+This means a path with viewBox `{ width: 711200, height: 711200 }` and element size `{ width: 100, height: 100 }` pixels will scale by `100/711200 ≈ 0.00014` to fit.
 
 #### Gradient Helper Function
 ```typescript
@@ -313,10 +339,13 @@ function getKonvaFillProps(
   const endY = height / 2 + (sin * height) / 2;
 
   // Convert stops to Konva format: [pos, color, pos, color, ...]
+  // Konva doesn't support per-stop opacity directly, so we convert to RGBA
   const colorStops: (number | string)[] = [];
   for (const stop of stops) {
     colorStops.push(stop.position);
-    colorStops.push(stop.color);
+    // Convert hex color + opacity to rgba format
+    const color = hexToRgba(stop.color, stop.opacity ?? 1);
+    colorStops.push(color);
   }
 
   return {
@@ -324,6 +353,16 @@ function getKonvaFillProps(
     fillLinearGradientEndPoint: { x: endX, y: endY },
     fillLinearGradientColorStops: colorStops,
   };
+}
+
+/**
+ * Convert hex color + opacity to rgba string
+ */
+function hexToRgba(hex: string, opacity: number): string {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 }
 ```
 
@@ -405,7 +444,12 @@ Shapes without recognized geometry now generate warnings:
 - Shapes with no geometry → warning generated
 - Complex paths with unsupported commands → partial render + warning
 - Radial gradients → solid color fallback + warning
-- Nested paths (multiple `<a:path>` in `<a:pathLst>`) → combine into single path
+- Failed path conversion → warning generated, element skipped
+
+### Limitations
+
+- **Nested paths**: If `<a:pathLst>` contains multiple `<a:path>` elements, only the first path is used. This is rare in practice; most custom shapes use a single path. Full support for combining multiple paths would require concatenating path strings and normalizing viewBox dimensions.
+- **Arc commands**: `<a:arcTo>` is not supported; arcs are skipped with a warning. Shapes relying heavily on arcs may render incorrectly.
 
 ## Future Improvements
 
