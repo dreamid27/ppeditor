@@ -66,7 +66,7 @@ function addTextToSlide(pptxSlide: PptxGenJS.Slide, element: TextElement) {
     x,
     y,
     w,
-    fontSize: element.style.fontSize * 0.75, // pt to approx match
+    fontSize: element.style.fontSize, // PptxGenJS uses points directly
     fontFace: element.style.fontFamily.replace(' Variable', ''),
     color: element.style.color.replace('#', ''),
     bold: element.style.fontWeight >= 600,
