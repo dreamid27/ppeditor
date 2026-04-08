@@ -163,7 +163,7 @@ function TextTopProperties({ element }: { element: TextElement }) {
           onChange={(e) =>
             update({ style: { ...element.style, fontSize: Number(e.target.value) } })
           }
-          className="h-7 w-12 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
+          className="h-7 w-14 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
           min={8}
           max={200}
         />
@@ -290,7 +290,7 @@ function ShapeTopProperties({ element }: { element: ShapeElement }) {
           onChange={(e) =>
             update({ style: { ...element.style, strokeWidth: Number(e.target.value) } })
           }
-          className="h-7 w-12 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
+          className="h-7 w-14 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
           min={0}
           max={20}
         />
@@ -305,7 +305,7 @@ function ShapeTopProperties({ element }: { element: ShapeElement }) {
           type="number"
           value={Math.round(element.opacity * 100)}
           onChange={(e) => update({ opacity: Number(e.target.value) / 100 })}
-          className="h-7 w-12 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
+          className="h-7 w-14 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
           min={0}
           max={100}
         />
@@ -343,7 +343,7 @@ function ImageTopProperties({ element }: { element: ImageElement }) {
           type="number"
           value={Math.round(element.opacity * 100)}
           onChange={(e) => update({ opacity: Number(e.target.value) / 100 })}
-          className="h-7 w-12 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
+          className="h-7 w-14 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
           min={0}
           max={100}
         />
@@ -361,7 +361,7 @@ function ImageTopProperties({ element }: { element: ImageElement }) {
           type="number"
           value={Math.round(element.rotation)}
           onChange={(e) => update({ rotation: Number(e.target.value) })}
-          className="h-7 w-12 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
+          className="h-7 w-14 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
           min={0}
           max={360}
         />
