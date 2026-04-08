@@ -1,16 +1,16 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { SearchIcon, UnfoldMoreIcon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { Command as CommandPrimitive } from 'cmdk';
+import type { FontCategory } from '@/data/google-fonts';
+import { FONT_CATEGORIES, googleFonts } from '@/data/google-fonts';
+import { loadFont } from '@/lib/fonts/font-loader';
+import { cn } from '@/lib/utils';
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { cn } from '@/lib/utils';
-import { googleFonts, FONT_CATEGORIES } from '@/data/google-fonts';
-import type { FontCategory } from '@/data/google-fonts';
-import { loadFont } from '@/lib/fonts/font-loader';
-import { HugeiconsIcon } from '@hugeicons/react';
-import { UnfoldMoreIcon, SearchIcon } from '@hugeicons/core-free-icons';
 import { InputGroup, InputGroupAddon } from '@/components/ui/input-group';
 
 interface FontPickerProps {

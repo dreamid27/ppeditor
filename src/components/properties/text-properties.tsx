@@ -1,34 +1,18 @@
 // src/components/properties/text-properties.tsx
 
+import { AlignCenter, AlignLeft, AlignRight, Bold } from 'lucide-react';
+import type { TextElement } from '@/lib/document/types';
+import { cn } from '@/lib/utils';
+import { useEditorStore } from '@/stores/editor-store';
+import { Button } from '@/components/ui/button';
+import { FontPicker } from '@/components/ui/font-picker';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
-import { useEditorStore } from '@/stores/editor-store';
-import type { TextElement } from '@/lib/document/types';
-import { AlignLeft, AlignCenter, AlignRight, Bold } from 'lucide-react';
-import { cn } from '@/lib/utils';
 
 interface TextPropertiesProps {
   element: TextElement;
 }
-
-const fonts = [
-  'Figtree Variable',
-  'Geist Variable',
-  'Arial',
-  'Helvetica',
-  'Times New Roman',
-  'Georgia',
-  'Verdana',
-];
 
 export function TextProperties({ element }: TextPropertiesProps) {
   const { currentSlideId, updateElement, pushHistory } = useEditorStore();
@@ -131,27 +115,14 @@ export function TextProperties({ element }: TextPropertiesProps) {
         <div className="space-y-3">
           <div>
             <Label className="text-xs">Font Family</Label>
-            <Select
+            <FontPicker
               value={element.style.fontFamily}
               onValueChange={(value) => {
-                if (value) {
-                  handleChangeWithHistory({
-                    style: { ...element.style, fontFamily: value },
-                  });
-                }
+                handleChangeWithHistory({
+                  style: { ...element.style, fontFamily: value },
+                });
               }}
-            >
-              <SelectTrigger className="h-8">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {fonts.map((font) => (
-                  <SelectItem key={font} value={font}>
-                    <span style={{ fontFamily: font }}>{font}</span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-2">

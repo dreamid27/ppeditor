@@ -24,6 +24,6 @@ export function isFontLoaded(family: string): boolean {
   return loadedFonts.has(family);
 }
 
-export function loadFonts(families: string[]): void {
+export function loadFonts(families: Array<string>): void {
   families.forEach(loadFont);
 }

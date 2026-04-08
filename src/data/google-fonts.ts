@@ -5,7 +5,7 @@ export interface GoogleFont {
   category: FontCategory;
 }
 
-export const FONT_CATEGORIES: { value: FontCategory | 'all'; label: string }[] = [
+export const FONT_CATEGORIES: Array<{ value: FontCategory | 'all'; label: string }> = [
   { value: 'all', label: 'All' },
   { value: 'sans-serif', label: 'Sans Serif' },
   { value: 'serif', label: 'Serif' },
@@ -14,7 +14,7 @@ export const FONT_CATEGORIES: { value: FontCategory | 'all'; label: string }[] =
   { value: 'monospace', label: 'Monospace' },
 ];
 
-export const googleFonts: GoogleFont[] = [
+export const googleFonts: Array<GoogleFont> = [
   // Sans Serif (~80 fonts)
   { family: 'Roboto', category: 'sans-serif' },
   { family: 'Open Sans', category: 'sans-serif' },
