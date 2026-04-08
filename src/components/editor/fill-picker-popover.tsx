@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Check } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Ban, Check } from 'lucide-react';
 import type { Fill, LinearGradient } from '@/lib/document/types';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
@@ -41,11 +41,13 @@ function gradientToCss(gradient: LinearGradient): string {
 }
 
 function getFillBackground(fill: Fill): string {
+  if (fill === 'transparent') return 'transparent';
   if (typeof fill === 'string') return fill;
   return gradientToCss(fill);
 }
 
 function getFillColor(fill: Fill): string {
+  if (fill === 'transparent') return '';
   if (typeof fill === 'string') return fill;
   return fill.stops[0]?.color || '#000000';
 }
@@ -54,14 +56,17 @@ interface FillPickerPopoverProps {
   fill: Fill;
   onSolidChange: (color: string) => void;
   onGradientChange: (gradient: LinearGradient) => void;
+  allowTransparent?: boolean;
 }
 
-export function FillPickerPopover({ fill, onSolidChange, onGradientChange }: FillPickerPopoverProps) {
+export function FillPickerPopover({ fill, onSolidChange, onGradientChange, allowTransparent = false }: FillPickerPopoverProps) {
   const isGradient = typeof fill !== 'string';
+  const isTransparent = fill === 'transparent';
   const [tab, setTab] = useState<'solid' | 'gradient'>(isGradient ? 'gradient' : 'solid');
   const [open, setOpen] = useState(false);
   const solidColor = getFillColor(fill);
   const [hexInput, setHexInput] = useState(solidColor);
+  const nativeInputRef = useRef<HTMLInputElement>(null);
 
   const handleHexSubmit = () => {
     const hex = hexInput.startsWith('#') ? hexInput : `#${hexInput}`;
@@ -70,6 +75,12 @@ export function FillPickerPopover({ fill, onSolidChange, onGradientChange }: Fil
     } else {
       setHexInput(solidColor);
     }
+  };
+
+  const checkerboardStyle = {
+    backgroundImage: 'linear-gradient(45deg, #ccc 25%, transparent 25%), linear-gradient(-45deg, #ccc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #ccc 75%), linear-gradient(-45deg, transparent 75%, #ccc 75%)',
+    backgroundSize: '8px 8px',
+    backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0px',
   };
 
   return (
@@ -87,7 +98,7 @@ export function FillPickerPopover({ fill, onSolidChange, onGradientChange }: Fil
               render={
                 <button
                   className="size-7 rounded-md border border-border/60 shadow-sm transition-shadow hover:shadow-md"
-                  style={{ background: getFillBackground(fill) }}
+                  style={isTransparent ? checkerboardStyle : { background: getFillBackground(fill) }}
                 />
               }
             />
@@ -121,15 +132,48 @@ export function FillPickerPopover({ fill, onSolidChange, onGradientChange }: Fil
 
           {tab === 'solid' ? (
             <>
-              <Input
-                value={hexInput}
-                onChange={(e) => setHexInput(e.target.value)}
-                onBlur={handleHexSubmit}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleHexSubmit(); }}
-                className="h-8 font-mono text-sm"
-                placeholder="#000000"
-              />
+              {/* Hex input with color preview */}
+              <div className="flex items-center gap-2">
+                <button
+                  className="size-8 shrink-0 rounded-md border border-border/60 shadow-sm"
+                  style={{ background: isTransparent ? '#ffffff' : (hexInput.match(/^#?[0-9a-fA-F]{6}$/) ? (hexInput.startsWith('#') ? hexInput : `#${hexInput}`) : solidColor) }}
+                  onClick={() => nativeInputRef.current?.click()}
+                  title="Open color picker"
+                />
+                <input
+                  ref={nativeInputRef}
+                  type="color"
+                  value={isTransparent ? '#ffffff' : solidColor}
+                  onChange={(e) => {
+                    onSolidChange(e.target.value);
+                    setHexInput(e.target.value);
+                  }}
+                  className="sr-only"
+                />
+                <Input
+                  value={hexInput}
+                  onChange={(e) => setHexInput(e.target.value)}
+                  onBlur={handleHexSubmit}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleHexSubmit(); }}
+                  className="h-8 font-mono text-sm"
+                  placeholder="#000000"
+                />
+              </div>
+              {/* Preset swatches */}
               <div className="grid grid-cols-6 gap-1.5">
+                {allowTransparent && (
+                  <button
+                    className="flex size-7 items-center justify-center rounded-md border border-border transition-transform hover:scale-110"
+                    style={checkerboardStyle}
+                    onClick={() => {
+                      onSolidChange('transparent');
+                      setHexInput('');
+                    }}
+                    title="No fill"
+                  >
+                    {isTransparent && <Ban className="size-3.5 text-destructive" />}
+                  </button>
+                )}
                 {COLOR_PRESETS.map((preset) => (
                   <button
                     key={preset}
@@ -143,7 +187,7 @@ export function FillPickerPopover({ fill, onSolidChange, onGradientChange }: Fil
                       setHexInput(preset);
                     }}
                   >
-                    {!isGradient && solidColor.toLowerCase() === preset.toLowerCase() && (
+                    {!isGradient && !isTransparent && solidColor.toLowerCase() === preset.toLowerCase() && (
                       <Check className={cn('size-3.5', preset === '#ffffff' || preset === '#d1d5db' || preset === '#9ca3af' ? 'text-gray-800' : 'text-white')} />
                     )}
                   </button>

@@ -260,6 +260,7 @@ function ShapeTopProperties({ element }: { element: ShapeElement }) {
         fill={element.style.fill}
         onSolidChange={(color) => update({ style: { ...element.style, fill: color } })}
         onGradientChange={(gradient) => update({ style: { ...element.style, fill: gradient } })}
+        allowTransparent
       />
 
       <Divider />
@@ -269,6 +270,7 @@ function ShapeTopProperties({ element }: { element: ShapeElement }) {
         color={element.style.stroke}
         onChange={(color) => update({ style: { ...element.style, stroke: color } })}
         tooltip="Stroke color"
+        allowTransparent
       />
 
       <Divider />
