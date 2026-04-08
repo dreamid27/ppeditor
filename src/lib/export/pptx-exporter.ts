@@ -28,14 +28,13 @@ function getFillOptions(fill: Fill, transparency: number): PptxGenJS.ShapeFillPr
 }
 
 /**
- * Gradient fill options (PptxGenJS supports this but types are incomplete)
+ * Gradient fill options for PptxGenJS
  */
 interface GradientFillProps {
   type: 'gradient';
-  gradientType: 'linear' | 'radial';
+  gradientType: 'linear';
   rotate?: number;
-  stops: Array<{ position: number; color: string }>;
-  transparency?: number;
+  stops: Array<{ position: number; color: string; transparency?: number }>;
 }
 
 /**
@@ -47,18 +46,24 @@ function convertGradientToFill(gradient: LinearGradient, transparency: number): 
   const rotationAngle = gradient.angle;
 
   // Convert our stops to PptxGenJS format
-  // PptxGenJS expects: [{ position: 0-100, color: 'RRGGBB' }, ...]
-  const colorStops = gradient.stops.map(stop => ({
-    position: Math.round(stop.position * 100), // 0-1 to 0-100
-    color: stop.color.replace('#', ''),
-  }));
+  // PptxGenJS expects: [{ position: 0-100, color: 'RRGGBB', transparency?: 0-100 }, ...]
+  const colorStops = gradient.stops.map(stop => {
+    const stopTransparency = stop.opacity !== undefined
+      ? Math.round((1 - stop.opacity) * 100) // Convert opacity to transparency
+      : transparency; // Fall back to element transparency
+
+    return {
+      position: Math.round(stop.position * 100), // 0-1 to 0-100
+      color: stop.color.replace('#', ''),
+      transparency: stopTransparency,
+    };
+  });
 
   return {
     type: 'gradient',
     gradientType: 'linear',
     rotate: rotationAngle,
     stops: colorStops,
-    transparency,
   };
 }
 
