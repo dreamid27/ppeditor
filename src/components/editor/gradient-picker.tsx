@@ -1,6 +1,16 @@
 // src/components/editor/gradient-picker.tsx
 
-import type { LinearGradient } from '@/lib/document/types';
+import type { LinearGradient, ShapeElement } from '@/lib/document/types';
+import { useState } from 'react';
+import { Blend } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { useEditorStore } from '@/stores/editor-store';
+import { cn } from '@/lib/utils';
 
 export const GRADIENT_PRESETS: { name: string; gradient: LinearGradient }[] = [
   {
@@ -145,4 +155,74 @@ function gradientToCss(gradient: LinearGradient): string {
     .map((stop) => `${stop.color} ${stop.position * 100}%`)
     .join(', ');
   return `linear-gradient(${gradient.angle}deg, ${stops})`;
+}
+
+interface GradientPickerProps {
+  element: ShapeElement;
+}
+
+export function GradientPicker({ element }: GradientPickerProps) {
+  const [open, setOpen] = useState(false);
+  const { currentSlideId, updateElement, pushHistory } = useEditorStore();
+
+  const currentFill = element.style.fill;
+  const isGradient = typeof currentFill !== 'string';
+
+  const handleSelectGradient = (gradient: LinearGradient) => {
+    pushHistory();
+    updateElement(currentSlideId, element.id, {
+      style: { ...element.style, fill: gradient },
+    });
+    setOpen(false);
+  };
+
+  const handleSolidColor = () => {
+    if (!isGradient) return;
+    const firstColor = currentFill.stops[0]?.color || '#3b82f6';
+    pushHistory();
+    updateElement(currentSlideId, element.id, {
+      style: { ...element.style, fill: firstColor },
+    });
+    setOpen(false);
+  };
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger>
+        <Button
+          variant="ghost"
+          size="icon"
+          className={cn('h-8 w-8', isGradient && 'ring-2 ring-primary')}
+          title="Gradient fill"
+        >
+          <Blend className="h-4 w-4" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-auto p-3"
+      >
+        <div className="grid grid-cols-3 gap-2">
+          {GRADIENT_PRESETS.map((preset) => (
+            <button
+              key={preset.name}
+              className="h-8 w-8 rounded-md border border-border hover:ring-2 hover:ring-primary"
+              style={{ background: gradientToCss(preset.gradient) }}
+              onClick={() => handleSelectGradient(preset.gradient)}
+              title={preset.name}
+            />
+          ))}
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="mt-2 w-full"
+          onClick={handleSolidColor}
+          disabled={!isGradient}
+        >
+          Solid Color
+        </Button>
+      </PopoverContent>
+    </Popover>
+  );
 }
