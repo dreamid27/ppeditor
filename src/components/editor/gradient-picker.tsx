@@ -1,8 +1,8 @@
 // src/components/editor/gradient-picker.tsx
 
-import type { LinearGradient, ShapeElement } from '@/lib/document/types';
 import { useState } from 'react';
 import { Blend } from 'lucide-react';
+import type { LinearGradient, ShapeElement } from '@/lib/document/types';
 import { Button } from '@/components/ui/button';
 import {
   Popover,
@@ -12,7 +12,7 @@ import {
 import { useEditorStore } from '@/stores/editor-store';
 import { cn } from '@/lib/utils';
 
-export const GRADIENT_PRESETS: { name: string; gradient: LinearGradient }[] = [
+export const GRADIENT_PRESETS: Array<{ name: string; gradient: LinearGradient }> = [
   {
     name: 'Ocean',
     gradient: {
