@@ -257,16 +257,7 @@ function ShapeTopProperties({ element }: { element: ShapeElement }) {
 
       {/* Stroke Width */}
       <Pill>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <span className="px-2 text-xs text-muted-foreground" />
-            }
-          >
-            Stroke
-          </TooltipTrigger>
-          <TooltipContent>Stroke width</TooltipContent>
-        </Tooltip>
+        <span className="px-2 text-xs text-muted-foreground">Stroke</span>
         <Input
           type="number"
           value={element.style.strokeWidth}
@@ -337,16 +328,9 @@ function ImageTopProperties({ element }: { element: ImageElement }) {
 
       {/* Rotation */}
       <Pill>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <span className="flex items-center px-2 text-muted-foreground" />
-            }
-          >
-            <RotateCw className="size-3.5" />
-          </TooltipTrigger>
-          <TooltipContent>Rotation</TooltipContent>
-        </Tooltip>
+        <span className="flex items-center px-2 text-muted-foreground">
+          <RotateCw className="size-3.5" />
+        </span>
         <Input
           type="number"
           value={Math.round(element.rotation)}
