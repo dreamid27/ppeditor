@@ -1,5 +1,19 @@
 // src/components/editor/top-properties.tsx
 
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  ArrowDown,
+  ArrowUp,
+  Bold,
+  ChevronsDown,
+  ChevronsUp,
+  Minus,
+  Plus,
+} from 'lucide-react';
+import { GradientPicker } from './gradient-picker';
+import type { Fill, ImageElement, ShapeElement, TextElement } from '@/lib/document/types';
 import { useEditorStore } from '@/stores/editor-store';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -10,21 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  Bold,
-  Minus,
-  Plus,
-  ArrowUp,
-  ArrowDown,
-  ChevronsUp,
-  ChevronsDown,
-} from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { TextElement, ShapeElement, ImageElement, Fill } from '@/lib/document/types';
-import { GradientPicker } from './gradient-picker';
 
 /**
  * Get displayable color from Fill (handles gradients by returning first stop color)
@@ -132,15 +132,15 @@ export function TopProperties() {
   const element = selectedElements[0];
 
   if (element.type === 'text') {
-    return <TextTopProperties element={element as TextElement} />;
+    return <TextTopProperties element={element} />;
   }
 
   if (element.type === 'shape') {
-    return <ShapeTopProperties element={element as ShapeElement} />;
+    return <ShapeTopProperties element={element} />;
   }
 
   if (element.type === 'image') {
-    return <ImageTopProperties element={element as ImageElement} />;
+    return <ImageTopProperties element={element} />;
   }
 
   return null;
