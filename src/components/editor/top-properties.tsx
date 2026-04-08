@@ -256,22 +256,28 @@ function ShapeTopProperties({ element }: { element: ShapeElement }) {
   return (
     <div className="flex h-[52px] items-center justify-center gap-3 border-b bg-background px-4">
       {/* Fill */}
-      <FillPickerPopover
-        fill={element.style.fill}
-        onSolidChange={(color) => update({ style: { ...element.style, fill: color } })}
-        onGradientChange={(gradient) => update({ style: { ...element.style, fill: gradient } })}
-        allowTransparent
-      />
+      <div className="flex flex-col items-center gap-0.5">
+        <FillPickerPopover
+          fill={element.style.fill}
+          onSolidChange={(color) => update({ style: { ...element.style, fill: color } })}
+          onGradientChange={(gradient) => update({ style: { ...element.style, fill: gradient } })}
+          allowTransparent
+        />
+        <span className="text-[10px] text-muted-foreground">Fill</span>
+      </div>
 
       <Divider />
 
       {/* Stroke Color */}
-      <ColorPickerPopover
-        color={element.style.stroke}
-        onChange={(color) => update({ style: { ...element.style, stroke: color } })}
-        tooltip="Stroke color"
-        allowTransparent
-      />
+      <div className="flex flex-col items-center gap-0.5">
+        <ColorPickerPopover
+          color={element.style.stroke}
+          onChange={(color) => update({ style: { ...element.style, stroke: color } })}
+          tooltip="Stroke color"
+          allowTransparent
+        />
+        <span className="text-[10px] text-muted-foreground">Stroke</span>
+      </div>
 
       <Divider />
 
