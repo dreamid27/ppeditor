@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TextElement, ShapeElement, ImageElement, Fill } from '@/lib/document/types';
+import { GradientPicker } from './gradient-picker';
 
 /**
  * Get displayable color from Fill (handles gradients by returning first stop color)
@@ -364,6 +365,7 @@ function ShapeTopProperties({ element }: { element: ShapeElement }) {
           }
           className="h-8 w-10 cursor-pointer p-1"
         />
+        <GradientPicker element={element} />
       </div>
 
       <div className="h-6 w-px bg-border" />
