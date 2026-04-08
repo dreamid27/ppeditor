@@ -7,7 +7,7 @@ import {
   Plus,
   RotateCw,
 } from 'lucide-react';
-import type { ImageElement, ShapeElement, TextElement } from '@/lib/document/types';
+import type { Background, ImageElement, ShapeElement, TextElement } from '@/lib/document/types';
 import { useEditorStore } from '@/stores/editor-store';
 import { Input } from '@/components/ui/input';
 import { FontPicker } from '@/components/ui/font-picker';
@@ -70,15 +70,33 @@ function PillToggle({
 }
 
 export function TopProperties() {
-  const { getSelectedElements } = useEditorStore();
+  const { getSelectedElements, getCurrentSlide, currentSlideId, updateSlideBackground, pushHistory } = useEditorStore();
   const selectedElements = getSelectedElements();
+  const currentSlide = getCurrentSlide();
 
   if (selectedElements.length === 0) {
+    const bg = currentSlide?.background;
+    const bgFill = bg?.type === 'solid' ? bg.color
+      : bg?.type === 'gradient' ? bg.gradient
+      : '#ffffff';
+
+    const handleBgChange = (background: Background) => {
+      pushHistory();
+      updateSlideBackground(currentSlideId, background);
+    };
+
     return (
-      <div className="flex h-[52px] items-center justify-center border-b bg-background">
-        <span className="text-sm font-medium text-muted-foreground">
-          Select an element to edit properties
-        </span>
+      <div className="flex h-[52px] items-center justify-center gap-3 border-b bg-background px-4">
+        <span className="text-sm text-muted-foreground">Slide</span>
+        <Divider />
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">Background</span>
+          <FillPickerPopover
+            fill={bgFill}
+            onSolidChange={(color) => handleBgChange({ type: 'solid', color })}
+            onGradientChange={(gradient) => handleBgChange({ type: 'gradient', gradient })}
+          />
+        </div>
       </div>
     );
   }
