@@ -1,107 +1,71 @@
-// src/components/editor/top-properties.tsx
-
 import {
   AlignCenter,
   AlignLeft,
   AlignRight,
-  ArrowDown,
-  ArrowUp,
   Bold,
-  ChevronsDown,
-  ChevronsUp,
   Minus,
   Plus,
+  RotateCw,
 } from 'lucide-react';
-import { GradientPicker } from './gradient-picker';
-import type { Fill, ImageElement, ShapeElement, TextElement } from '@/lib/document/types';
+import type { ImageElement, ShapeElement, TextElement } from '@/lib/document/types';
 import { useEditorStore } from '@/stores/editor-store';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { FontPicker } from '@/components/ui/font-picker';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
+import { ColorPickerPopover } from './color-picker-popover';
+import { FillPickerPopover } from './fill-picker-popover';
+import { PositionPopover } from './position-popover';
 
-/**
- * Get displayable color from Fill (handles gradients by returning first stop color)
- */
-function getFillColor(fill: Fill): string {
-  if (typeof fill === 'string') return fill;
-  return fill.stops[0]?.color || '#000000';
+/** Pill wrapper — soft muted container for a group of controls */
+function Pill({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn('flex items-center gap-0.5 rounded-lg bg-muted p-0.5', className)}>
+      {children}
+    </div>
+  );
 }
 
-const fonts = [
-  'Figtree Variable',
-  'Geist Variable',
-  'Arial',
-  'Helvetica',
-  'Times New Roman',
-  'Georgia',
-  'Verdana',
-];
+/** Thin vertical divider between pill groups */
+function Divider() {
+  return <div className="h-4 w-px bg-border" />;
+}
 
-function ArrangeButtons({ elementId }: { elementId: string }) {
-  const { bringForward, sendBackward, bringToFront, sendToBack, pushHistory } =
-    useEditorStore();
-
+/** Toggle button inside a pill — active state pops out with bg-background + shadow */
+function PillToggle({
+  active,
+  onClick,
+  tooltip,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  tooltip: string;
+  children: React.ReactNode;
+}) {
   return (
-    <>
-      <div className="h-6 w-px bg-border" />
-      <div className="flex items-center gap-0.5">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => {
-            pushHistory();
-            sendToBack(elementId);
-          }}
-          title="Send to back"
-        >
-          <ChevronsDown className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => {
-            pushHistory();
-            sendBackward(elementId);
-          }}
-          title="Send backward"
-        >
-          <ArrowDown className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => {
-            pushHistory();
-            bringForward(elementId);
-          }}
-          title="Bring forward"
-        >
-          <ArrowUp className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() => {
-            pushHistory();
-            bringToFront(elementId);
-          }}
-          title="Bring to front"
-        >
-          <ChevronsUp className="h-4 w-4" />
-        </Button>
-      </div>
-    </>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            className={cn(
+              'flex size-7 items-center justify-center rounded-md transition-all',
+              active
+                ? 'bg-background text-foreground shadow-sm'
+                : 'text-muted-foreground hover:bg-background/60 hover:text-foreground'
+            )}
+            onClick={onClick}
+          />
+        }
+      >
+        {children}
+      </TooltipTrigger>
+      <TooltipContent>{tooltip}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -111,8 +75,8 @@ export function TopProperties() {
 
   if (selectedElements.length === 0) {
     return (
-      <div className="flex h-12 items-center justify-center border-b bg-background">
-        <span className="text-sm text-muted-foreground">
+      <div className="flex h-[52px] items-center justify-center border-b bg-background">
+        <span className="text-sm font-medium text-muted-foreground">
           Select an element to edit properties
         </span>
       </div>
@@ -121,8 +85,8 @@ export function TopProperties() {
 
   if (selectedElements.length > 1) {
     return (
-      <div className="flex h-12 items-center justify-center border-b bg-background">
-        <span className="text-sm text-muted-foreground">
+      <div className="flex h-[52px] items-center justify-center border-b bg-background">
+        <span className="text-sm font-medium text-muted-foreground">
           {selectedElements.length} elements selected
         </span>
       </div>
@@ -131,17 +95,9 @@ export function TopProperties() {
 
   const element = selectedElements[0];
 
-  if (element.type === 'text') {
-    return <TextTopProperties element={element} />;
-  }
-
-  if (element.type === 'shape') {
-    return <ShapeTopProperties element={element} />;
-  }
-
-  if (element.type === 'image') {
-    return <ImageTopProperties element={element} />;
-  }
+  if (element.type === 'text') return <TextTopProperties element={element} />;
+  if (element.type === 'shape') return <ShapeTopProperties element={element} />;
+  if (element.type === 'image') return <ImageTopProperties element={element} />;
 
   return null;
 }
@@ -149,191 +105,124 @@ export function TopProperties() {
 function TextTopProperties({ element }: { element: TextElement }) {
   const { currentSlideId, updateElement, pushHistory } = useEditorStore();
 
-  const handleChange = (updates: Partial<TextElement>) => {
+  const update = (updates: Partial<TextElement>) => {
+    pushHistory();
     updateElement(currentSlideId, element.id, updates);
   };
 
-  const handleChangeWithHistory = (updates: Partial<TextElement>) => {
-    pushHistory();
-    handleChange(updates);
-  };
-
   return (
-    <div className="flex h-12 items-center justify-center gap-2 border-b bg-background px-4">
+    <div className="flex h-[52px] items-center justify-center gap-3 border-b bg-background px-4">
       {/* Font Family */}
-      <Select
+      <FontPicker
         value={element.style.fontFamily}
-        onValueChange={(value) => {
-          if (value) {
-            handleChangeWithHistory({
-              style: { ...element.style, fontFamily: value },
-            });
-          }
-        }}
-      >
-        <SelectTrigger className="h-8 w-40">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {fonts.map((font) => (
-            <SelectItem key={font} value={font}>
-              <span style={{ fontFamily: font }}>{font.replace(' Variable', '')}</span>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        onValueChange={(value) =>
+          update({ style: { ...element.style, fontFamily: value } })
+        }
+      />
 
-      <div className="h-6 w-px bg-border" />
+      <Divider />
 
       {/* Font Size */}
-      <div className="flex items-center gap-1">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() =>
-            handleChangeWithHistory({
-              style: { ...element.style, fontSize: Math.max(8, element.style.fontSize - 2) },
-            })
-          }
-        >
-          <Minus className="h-4 w-4" />
-        </Button>
+      <Pill>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60 hover:text-foreground"
+                onClick={() =>
+                  update({ style: { ...element.style, fontSize: Math.max(8, element.style.fontSize - 2) } })
+                }
+              />
+            }
+          >
+            <Minus className="size-3.5" />
+          </TooltipTrigger>
+          <TooltipContent>Decrease font size</TooltipContent>
+        </Tooltip>
         <Input
           type="number"
           value={element.style.fontSize}
           onChange={(e) =>
-            handleChangeWithHistory({
-              style: { ...element.style, fontSize: Number(e.target.value) },
-            })
+            update({ style: { ...element.style, fontSize: Number(e.target.value) } })
           }
-          className="h-8 w-16 text-center"
+          className="h-7 w-12 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
           min={8}
           max={200}
         />
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          onClick={() =>
-            handleChangeWithHistory({
-              style: { ...element.style, fontSize: Math.min(200, element.style.fontSize + 2) },
-            })
-          }
-        >
-          <Plus className="h-4 w-4" />
-        </Button>
-      </div>
-
-      <div className="h-6 w-px bg-border" />
-
-      {/* Bold */}
-      <Button
-        variant="ghost"
-        size="icon"
-        className={cn('h-8 w-8', element.style.fontWeight >= 600 && 'bg-accent')}
-        onClick={() =>
-          handleChangeWithHistory({
-            style: {
-              ...element.style,
-              fontWeight: element.style.fontWeight >= 600 ? 400 : 700,
-            },
-          })
-        }
-      >
-        <Bold className="h-4 w-4" />
-      </Button>
-
-      <div className="h-6 w-px bg-border" />
-
-      {/* Alignment */}
-      <div className="flex gap-0.5">
-        {[
-          { value: 'left', icon: AlignLeft },
-          { value: 'center', icon: AlignCenter },
-          { value: 'right', icon: AlignRight },
-        ].map(({ value, icon: Icon }) => (
-          <Button
-            key={value}
-            variant="ghost"
-            size="icon"
-            className={cn('h-8 w-8', element.style.align === value && 'bg-accent')}
-            onClick={() =>
-              handleChangeWithHistory({
-                style: {
-                  ...element.style,
-                  align: value as 'left' | 'center' | 'right',
-                },
-              })
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60 hover:text-foreground"
+                onClick={() =>
+                  update({ style: { ...element.style, fontSize: Math.min(200, element.style.fontSize + 2) } })
+                }
+              />
             }
           >
-            <Icon className="h-4 w-4" />
-          </Button>
-        ))}
-      </div>
+            <Plus className="size-3.5" />
+          </TooltipTrigger>
+          <TooltipContent>Increase font size</TooltipContent>
+        </Tooltip>
+      </Pill>
 
-      <div className="h-6 w-px bg-border" />
+      <Divider />
+
+      {/* Bold */}
+      <Pill>
+        <PillToggle
+          active={element.style.fontWeight >= 600}
+          onClick={() =>
+            update({
+              style: { ...element.style, fontWeight: element.style.fontWeight >= 600 ? 400 : 700 },
+            })
+          }
+          tooltip="Bold"
+        >
+          <Bold className="size-3.5" />
+        </PillToggle>
+      </Pill>
+
+      <Divider />
+
+      {/* Alignment */}
+      <Pill>
+        {([
+          { value: 'left' as const, icon: AlignLeft, label: 'Align left' },
+          { value: 'center' as const, icon: AlignCenter, label: 'Align center' },
+          { value: 'right' as const, icon: AlignRight, label: 'Align right' },
+        ]).map(({ value, icon: Icon, label }) => (
+          <PillToggle
+            key={value}
+            active={element.style.align === value}
+            onClick={() => update({ style: { ...element.style, align: value } })}
+            tooltip={label}
+          >
+            <Icon className="size-3.5" />
+          </PillToggle>
+        ))}
+      </Pill>
+
+      <Divider />
 
       {/* Color */}
-      <div className="flex items-center gap-1">
-        <Input
-          type="color"
-          value={element.style.color}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              style: { ...element.style, color: e.target.value },
-            })
-          }
-          className="h-8 w-10 cursor-pointer p-1"
-        />
-      </div>
+      <ColorPickerPopover
+        color={element.style.color}
+        onChange={(color) => update({ style: { ...element.style, color } })}
+        tooltip="Text color"
+      />
 
-      <div className="h-6 w-px bg-border" />
+      <Divider />
 
-      {/* Position (in points) */}
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-muted-foreground">X</span>
-        <Input
-          type="number"
-          value={Math.round(element.position.x)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              position: { ...element.position, x: Number(e.target.value) },
-            })
-          }
-          className="h-8 w-16 text-center"
-        />
-        <span className="text-xs text-muted-foreground">Y</span>
-        <Input
-          type="number"
-          value={Math.round(element.position.y)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              position: { ...element.position, y: Number(e.target.value) },
-            })
-          }
-          className="h-8 w-16 text-center"
-        />
-      </div>
-
-      <div className="h-6 w-px bg-border" />
-
-      {/* Width (in points) */}
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-muted-foreground">W</span>
-        <Input
-          type="number"
-          value={Math.round(element.size.width)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              size: { ...element.size, width: Number(e.target.value) },
-            })
-          }
-          className="h-8 w-16 text-center"
-        />
-      </div>
-
-      <ArrangeButtons elementId={element.id} />
+      {/* Position Popover */}
+      <PositionPopover
+        elementId={element.id}
+        position={element.position}
+        size={element.size}
+        onPositionChange={(position) => update({ position })}
+        onSizeChange={(size) => update({ size })}
+        showHeight={false}
+      />
     </div>
   );
 }
@@ -341,145 +230,81 @@ function TextTopProperties({ element }: { element: TextElement }) {
 function ShapeTopProperties({ element }: { element: ShapeElement }) {
   const { currentSlideId, updateElement, pushHistory } = useEditorStore();
 
-  const handleChange = (updates: Partial<ShapeElement>) => {
+  const update = (updates: Partial<ShapeElement>) => {
+    pushHistory();
     updateElement(currentSlideId, element.id, updates);
   };
 
-  const handleChangeWithHistory = (updates: Partial<ShapeElement>) => {
-    pushHistory();
-    handleChange(updates);
-  };
-
   return (
-    <div className="flex h-12 items-center justify-center gap-2 border-b bg-background px-4">
-      {/* Fill Color */}
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-muted-foreground">Fill</span>
-        <Input
-          type="color"
-          value={getFillColor(element.style.fill)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              style: { ...element.style, fill: e.target.value },
-            })
-          }
-          className="h-8 w-10 cursor-pointer p-1"
-        />
-        <GradientPicker element={element} />
-      </div>
+    <div className="flex h-[52px] items-center justify-center gap-3 border-b bg-background px-4">
+      {/* Fill */}
+      <FillPickerPopover
+        fill={element.style.fill}
+        onSolidChange={(color) => update({ style: { ...element.style, fill: color } })}
+        onGradientChange={(gradient) => update({ style: { ...element.style, fill: gradient } })}
+      />
 
-      <div className="h-6 w-px bg-border" />
+      <Divider />
 
       {/* Stroke Color */}
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-muted-foreground">Stroke</span>
-        <Input
-          type="color"
-          value={element.style.stroke}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              style: { ...element.style, stroke: e.target.value },
-            })
-          }
-          className="h-8 w-10 cursor-pointer p-1"
-        />
-      </div>
+      <ColorPickerPopover
+        color={element.style.stroke}
+        onChange={(color) => update({ style: { ...element.style, stroke: color } })}
+        tooltip="Stroke color"
+      />
 
-      <div className="h-6 w-px bg-border" />
+      <Divider />
 
       {/* Stroke Width */}
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-muted-foreground">Stroke W</span>
+      <Pill>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <span className="px-2 text-xs text-muted-foreground" />
+            }
+          >
+            Stroke
+          </TooltipTrigger>
+          <TooltipContent>Stroke width</TooltipContent>
+        </Tooltip>
         <Input
           type="number"
           value={element.style.strokeWidth}
           onChange={(e) =>
-            handleChangeWithHistory({
-              style: { ...element.style, strokeWidth: Number(e.target.value) },
-            })
+            update({ style: { ...element.style, strokeWidth: Number(e.target.value) } })
           }
-          className="h-8 w-14 text-center"
+          className="h-7 w-12 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
           min={0}
           max={20}
         />
-      </div>
+      </Pill>
 
-      <div className="h-6 w-px bg-border" />
+      <Divider />
 
       {/* Opacity */}
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-muted-foreground">Opacity</span>
+      <Pill>
+        <span className="px-2 text-xs text-muted-foreground">Opacity</span>
         <Input
           type="number"
           value={Math.round(element.opacity * 100)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              opacity: Number(e.target.value) / 100,
-            })
-          }
-          className="h-8 w-14 text-center"
+          onChange={(e) => update({ opacity: Number(e.target.value) / 100 })}
+          className="h-7 w-12 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
           min={0}
           max={100}
         />
-      </div>
+        <span className="pr-1.5 text-xs text-muted-foreground">%</span>
+      </Pill>
 
-      <div className="h-6 w-px bg-border" />
+      <Divider />
 
-      {/* Position (in points) */}
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-muted-foreground">X</span>
-        <Input
-          type="number"
-          value={Math.round(element.position.x)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              position: { ...element.position, x: Number(e.target.value) },
-            })
-          }
-          className="h-8 w-16 text-center"
-        />
-        <span className="text-xs text-muted-foreground">Y</span>
-        <Input
-          type="number"
-          value={Math.round(element.position.y)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              position: { ...element.position, y: Number(e.target.value) },
-            })
-          }
-          className="h-8 w-16 text-center"
-        />
-      </div>
-
-      <div className="h-6 w-px bg-border" />
-
-      {/* Size (in points) */}
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-muted-foreground">W</span>
-        <Input
-          type="number"
-          value={Math.round(element.size.width)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              size: { ...element.size, width: Number(e.target.value) },
-            })
-          }
-          className="h-8 w-16 text-center"
-        />
-        <span className="text-xs text-muted-foreground">H</span>
-        <Input
-          type="number"
-          value={Math.round(element.size.height)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              size: { ...element.size, height: Number(e.target.value) },
-            })
-          }
-          className="h-8 w-16 text-center"
-        />
-      </div>
-
-      <ArrangeButtons elementId={element.id} />
+      {/* Position Popover */}
+      <PositionPopover
+        elementId={element.id}
+        position={element.position}
+        size={element.size}
+        onPositionChange={(position) => update({ position })}
+        onSizeChange={(size) => update({ size })}
+      />
     </div>
   );
 }
@@ -487,106 +312,62 @@ function ShapeTopProperties({ element }: { element: ShapeElement }) {
 function ImageTopProperties({ element }: { element: ImageElement }) {
   const { currentSlideId, updateElement, pushHistory } = useEditorStore();
 
-  const handleChangeWithHistory = (updates: Partial<ImageElement>) => {
+  const update = (updates: Partial<ImageElement>) => {
     pushHistory();
     updateElement(currentSlideId, element.id, updates);
   };
 
   return (
-    <div className="flex h-12 items-center justify-center gap-2 border-b bg-background px-4">
+    <div className="flex h-[52px] items-center justify-center gap-3 border-b bg-background px-4">
       {/* Opacity */}
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-muted-foreground">Opacity</span>
+      <Pill>
+        <span className="px-2 text-xs text-muted-foreground">Opacity</span>
         <Input
           type="number"
           value={Math.round(element.opacity * 100)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              opacity: Number(e.target.value) / 100,
-            })
-          }
-          className="h-8 w-14 text-center"
+          onChange={(e) => update({ opacity: Number(e.target.value) / 100 })}
+          className="h-7 w-12 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
           min={0}
           max={100}
         />
-      </div>
+        <span className="pr-1.5 text-xs text-muted-foreground">%</span>
+      </Pill>
 
-      <div className="h-6 w-px bg-border" />
-
-      {/* Position (in points) */}
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-muted-foreground">X</span>
-        <Input
-          type="number"
-          value={Math.round(element.position.x)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              position: { ...element.position, x: Number(e.target.value) },
-            })
-          }
-          className="h-8 w-16 text-center"
-        />
-        <span className="text-xs text-muted-foreground">Y</span>
-        <Input
-          type="number"
-          value={Math.round(element.position.y)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              position: { ...element.position, y: Number(e.target.value) },
-            })
-          }
-          className="h-8 w-16 text-center"
-        />
-      </div>
-
-      <div className="h-6 w-px bg-border" />
-
-      {/* Size (in points) */}
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-muted-foreground">W</span>
-        <Input
-          type="number"
-          value={Math.round(element.size.width)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              size: { ...element.size, width: Number(e.target.value) },
-            })
-          }
-          className="h-8 w-16 text-center"
-        />
-        <span className="text-xs text-muted-foreground">H</span>
-        <Input
-          type="number"
-          value={Math.round(element.size.height)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              size: { ...element.size, height: Number(e.target.value) },
-            })
-          }
-          className="h-8 w-16 text-center"
-        />
-      </div>
-
-      <div className="h-6 w-px bg-border" />
+      <Divider />
 
       {/* Rotation */}
-      <div className="flex items-center gap-1">
-        <span className="text-xs text-muted-foreground">Rotation</span>
+      <Pill>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <span className="flex items-center px-2 text-muted-foreground" />
+            }
+          >
+            <RotateCw className="size-3.5" />
+          </TooltipTrigger>
+          <TooltipContent>Rotation</TooltipContent>
+        </Tooltip>
         <Input
           type="number"
           value={Math.round(element.rotation)}
-          onChange={(e) =>
-            handleChangeWithHistory({
-              rotation: Number(e.target.value),
-            })
-          }
-          className="h-8 w-14 text-center"
+          onChange={(e) => update({ rotation: Number(e.target.value) })}
+          className="h-7 w-12 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
           min={0}
           max={360}
         />
-      </div>
+        <span className="pr-1.5 text-xs text-muted-foreground">°</span>
+      </Pill>
 
-      <ArrangeButtons elementId={element.id} />
+      <Divider />
+
+      {/* Position Popover */}
+      <PositionPopover
+        elementId={element.id}
+        position={element.position}
+        size={element.size}
+        onPositionChange={(position) => update({ position })}
+        onSizeChange={(size) => update({ size })}
+      />
     </div>
   );
 }
