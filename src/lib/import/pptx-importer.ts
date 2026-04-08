@@ -1,9 +1,10 @@
 // src/lib/import/pptx-importer.ts
 
 import JSZip from 'jszip';
-import type { Presentation, Slide, SlideElement } from '@/lib/document/types';
+import type { Presentation, Slide, SlideElement, Background } from '@/lib/document/types';
 import type { ImportResult, ImportWarning } from './types';
-import { xmlParser, xmlParserOrdered, parseColor, ensureArray } from './pptx-parser';
+import { EMU_PER_POINT } from './types';
+import { xmlParser, xmlParserOrdered, emuToPoints, parseColor, parseGradientFill, ensureArray } from './pptx-parser';
 import { convertTextElement } from './converters/text-converter';
 import { convertShapeElement } from './converters/shape-converter';
 import { convertImageElement } from './converters/image-converter';
@@ -38,6 +39,18 @@ export async function importPptx(file: File): Promise<ImportResult> {
   const presentationData = xmlParser.parse(presentationXml);
   const presentation = presentationData.presentation;
 
+  // Read source slide dimensions from <p:sldSz cx="..." cy="..."/>
+  // Standard 16:9 is cx=9144000 cy=5143500 EMU (720×405pt)
+  const sldSz = presentation.sldSz as { '@_cx'?: string; '@_cy'?: string } | undefined;
+  const sourceWidthEmu = sldSz?.['@_cx'] ? parseInt(sldSz['@_cx'], 10) : 9144000;
+  const sourceHeightEmu = sldSz?.['@_cy'] ? parseInt(sldSz['@_cy'], 10) : 5143500;
+  const sourceWidthPt = sourceWidthEmu / EMU_PER_POINT;
+  const sourceHeightPt = sourceHeightEmu / EMU_PER_POINT;
+
+  // Scale factors to normalize non-standard slide sizes to our coordinate system
+  const scaleX = SLIDE_WIDTH_PT / sourceWidthPt;
+  const scaleY = SLIDE_HEIGHT_PT / sourceHeightPt;
+
   // Get presentation relationships to find slide files
   const presRelsXml = await zip.file('ppt/_rels/presentation.xml.rels')?.async('string');
   if (!presRelsXml) {
@@ -69,7 +82,7 @@ export async function importPptx(file: File): Promise<ImportResult> {
     if (!slideXml) continue;
 
     const slideData = xmlParser.parse(slideXml);
-    const slide = await parseSlide(slideData, i, slidePath, zip, warnings, slideXml);
+    const slide = await parseSlide(slideData, i, slidePath, zip, warnings, slideXml, scaleX, scaleY);
     slides.push(slide);
   }
 
@@ -125,7 +138,9 @@ async function parseSlide(
   slidePath: string,
   zip: JSZip,
   warnings: ImportWarning[],
-  slideXml: string
+  slideXml: string,
+  scaleX: number,
+  scaleY: number
 ): Promise<Slide> {
   const elements: SlideElement[] = [];
   let zIndex = 0;
@@ -142,81 +157,162 @@ async function parseSlide(
   const spTreeChildren = findSpTreeChildren(orderedData);
 
   // Process elements in document order (first = back, last = front)
-  for (const child of spTreeChildren) {
-    const childKeys = Object.keys(child).filter(k => k !== ':@');
-    if (childKeys.length === 0) continue;
+  const processChildren = async (children: Array<OrderedElement>) => {
+    for (const child of children) {
+      const childKeys = Object.keys(child).filter(k => k !== ':@');
+      if (childKeys.length === 0) continue;
 
-    const tagName = childKeys[0];
+      const tagName = childKeys[0];
 
-    if (tagName === 'sp') {
-      // Shape or text element - use regular parser for this element
-      const shapeData = xmlParser.parse(`<sp>${serializeOrderedElement(child[tagName] as Array<OrderedElement>, child[':@'] as Record<string, unknown> | undefined)}</sp>`).sp;
-      const shape = Array.isArray(shapeData) ? shapeData[0] : shapeData;
+      if (tagName === 'sp') {
+        // Shape or text element - use regular parser for this element
+        const spChildren = child[tagName] as Array<OrderedElement>;
+        const shapeData = xmlParser.parse(`<sp>${serializeOrderedElement(spChildren, child[':@'] as Record<string, unknown> | undefined)}</sp>`).sp;
+        const shape = Array.isArray(shapeData) ? shapeData[0] : shapeData;
 
-      if (shape?.txBody) {
-        const textElement = convertTextElement(shape as Parameters<typeof convertTextElement>[0], zIndex++);
-        if (textElement) {
-          elements.push(textElement);
+        // Check if this shape has an image fill (blipFill) — treat as image element
+        // blipFill can be at sp level (shape.blipFill) or inside spPr (shape.spPr.blipFill)
+        const hasBlipFill = shape?.blipFill || shape?.spPr?.blipFill;
+        if (hasBlipFill) {
+          // Normalize: move blipFill to top level so convertImageElement can find it
+          const imageData = shape.spPr?.blipFill
+            ? { ...shape, blipFill: shape.spPr.blipFill }
+            : shape;
+          const { element, warning } = await convertImageElement(
+            imageData as Parameters<typeof convertImageElement>[0],
+            slideIndex,
+            zIndex++,
+            slideRels as Parameters<typeof convertImageElement>[3],
+            zip,
+            scaleX,
+            scaleY
+          );
+          if (element) {
+            elements.push(element);
+          }
+          if (warning) {
+            warnings.push(warning);
+          }
           continue;
         }
-      }
 
-      const { element, warning } = convertShapeElement(shape as Parameters<typeof convertShapeElement>[0], slideIndex, zIndex++);
-      if (element) {
-        elements.push(element);
-      }
-      if (warning) {
-        warnings.push(warning);
-      }
-    } else if (tagName === 'pic') {
-      // Picture element
-      const picData = xmlParser.parse(`<pic>${serializeOrderedElement(child[tagName] as Array<OrderedElement>, child[':@'] as Record<string, unknown> | undefined)}</pic>`).pic;
-      const pic = Array.isArray(picData) ? picData[0] : picData;
+        if (shape?.txBody) {
+          const textElement = convertTextElement(shape as Parameters<typeof convertTextElement>[0], zIndex++, scaleX, scaleY);
+          if (textElement) {
+            elements.push(textElement);
+            continue;
+          }
+        }
 
-      const { element, warning } = await convertImageElement(
-        pic as Parameters<typeof convertImageElement>[0],
-        slideIndex,
-        zIndex++,
-        slideRels as Parameters<typeof convertImageElement>[3],
-        zip
-      );
-      if (element) {
-        elements.push(element);
+        // Extract raw custGeom XML from ordered data for correct path command ordering
+        const custGeomXml = extractCustGeomXml(spChildren);
+
+        const { element, warning } = convertShapeElement(shape as Parameters<typeof convertShapeElement>[0], slideIndex, zIndex++, scaleX, scaleY, custGeomXml);
+        if (element) {
+          elements.push(element);
+        }
+        if (warning) {
+          warnings.push(warning);
+        }
+      } else if (tagName === 'pic') {
+        // Picture element
+        const picData = xmlParser.parse(`<pic>${serializeOrderedElement(child[tagName] as Array<OrderedElement>, child[':@'] as Record<string, unknown> | undefined)}</pic>`).pic;
+        const pic = Array.isArray(picData) ? picData[0] : picData;
+
+        const { element, warning } = await convertImageElement(
+          pic as Parameters<typeof convertImageElement>[0],
+          slideIndex,
+          zIndex++,
+          slideRels as Parameters<typeof convertImageElement>[3],
+          zip,
+          scaleX,
+          scaleY
+        );
+        if (element) {
+          elements.push(element);
+        }
+        if (warning) {
+          warnings.push(warning);
+        }
+      } else if (tagName === 'grpSp') {
+        // Group shape — extract group transform, then recursively process children
+        const grpChildren = child[tagName] as Array<OrderedElement>;
+
+        // Parse group properties to get transform
+        const grpXml = `<grpSp>${serializeOrderedElement(grpChildren, child[':@'] as Record<string, unknown> | undefined)}</grpSp>`;
+        const grpData = xmlParser.parse(grpXml).grpSp;
+        const grpObj = Array.isArray(grpData) ? grpData[0] : grpData;
+        const grpXfrm = grpObj?.grpSpPr?.xfrm;
+
+        // Get group position/size in EMU and child coordinate space
+        const grpOffX = parseInt(grpXfrm?.off?.['@_x'] || '0', 10);
+        const grpOffY = parseInt(grpXfrm?.off?.['@_y'] || '0', 10);
+        const grpExtCx = parseInt(grpXfrm?.ext?.['@_cx'] || '0', 10);
+        const grpExtCy = parseInt(grpXfrm?.ext?.['@_cy'] || '0', 10);
+        const chOffX = parseInt(grpXfrm?.chOff?.['@_x'] || '0', 10);
+        const chOffY = parseInt(grpXfrm?.chOff?.['@_y'] || '0', 10);
+        const chExtCx = parseInt(grpXfrm?.chExt?.['@_cx'] || '0', 10);
+        const chExtCy = parseInt(grpXfrm?.chExt?.['@_cy'] || '0', 10);
+
+        // Collect child elements before transform
+        const preCount = elements.length;
+        await processChildren(grpChildren);
+
+        // Apply group transform to newly added elements
+        if (chExtCx > 0 && chExtCy > 0 && grpExtCx > 0 && grpExtCy > 0) {
+          const grpScaleX = grpExtCx / chExtCx;
+          const grpScaleY = grpExtCy / chExtCy;
+          const grpOffXPt = emuToPoints(grpOffX) * scaleX;
+          const grpOffYPt = emuToPoints(grpOffY) * scaleY;
+          const chOffXPt = emuToPoints(chOffX) * scaleX;
+          const chOffYPt = emuToPoints(chOffY) * scaleY;
+
+          for (let i = preCount; i < elements.length; i++) {
+            const el = elements[i];
+            // Transform: (childPos - chOff) * grpScale + grpOff
+            el.position.x = (el.position.x - chOffXPt) * grpScaleX + grpOffXPt;
+            el.position.y = (el.position.y - chOffYPt) * grpScaleY + grpOffYPt;
+            el.size.width = el.size.width * grpScaleX;
+            el.size.height = el.size.height * grpScaleY;
+            if (el.type === 'text') {
+              el.style.fontSize = el.style.fontSize * grpScaleY;
+            }
+          }
+        }
+      } else if (tagName === 'graphicFrame') {
+        // Unsupported element
+        const gfData = xmlParser.parse(`<graphicFrame>${serializeOrderedElement(child[tagName] as Array<OrderedElement>, child[':@'] as Record<string, unknown> | undefined)}</graphicFrame>`).graphicFrame;
+        const gf = Array.isArray(gfData) ? gfData[0] : gfData;
+
+        const graphic = (gf as { graphic?: { graphicData?: Record<string, unknown> } })?.graphic?.graphicData;
+        let elementType = 'unknown';
+
+        if (graphic?.tbl) elementType = 'table';
+        else if (graphic?.chart) elementType = 'chart';
+        else if (graphic?.dgm) elementType = 'SmartArt';
+
+        warnings.push({
+          slideIndex,
+          type: 'unsupported_element',
+          message: `Unsupported element: ${elementType}`,
+          elementType,
+        });
       }
-      if (warning) {
-        warnings.push(warning);
-      }
-    } else if (tagName === 'graphicFrame') {
-      // Unsupported element
-      const gfData = xmlParser.parse(`<graphicFrame>${serializeOrderedElement(child[tagName] as Array<OrderedElement>, child[':@'] as Record<string, unknown> | undefined)}</graphicFrame>`).graphicFrame;
-      const gf = Array.isArray(gfData) ? gfData[0] : gfData;
-
-      const graphic = (gf as { graphic?: { graphicData?: Record<string, unknown> } })?.graphic?.graphicData;
-      let elementType = 'unknown';
-
-      if (graphic?.tbl) elementType = 'table';
-      else if (graphic?.chart) elementType = 'chart';
-      else if (graphic?.dgm) elementType = 'SmartArt';
-
-      warnings.push({
-        slideIndex,
-        type: 'unsupported_element',
-        message: `Unsupported element: ${elementType}`,
-        elementType,
-      });
+      // Skip nvGrpSpPr, grpSpPr and other non-element children
     }
-    // Skip nvGrpSpPr, grpSpPr and other non-element children
-  }
+  };
+
+  await processChildren(spTreeChildren);
 
   // Parse background from regular parser data
   const sldArray = ensureArray(slideData.sld);
   const sld = sldArray[0] as Record<string, unknown> | undefined;
   const cSld = sld?.cSld as Record<string, unknown> | undefined;
-  const bgColor = parseSlideBackground(cSld);
+  const background = parseSlideBackground(cSld);
 
   return {
     id: uuidv4(),
-    background: { type: 'solid', color: bgColor },
+    background,
     elements,
   };
 }
@@ -273,16 +369,49 @@ function serializeOrderedElement(children: Array<OrderedElement>, attrs?: Record
   return result;
 }
 
-function parseSlideBackground(cSld: Record<string, unknown> | undefined): string {
+/**
+ * Extract the raw custGeom XML from ordered sp children.
+ * We need the raw XML (not parsed) so the path converter can use
+ * the ordered parser to preserve command sequence (moveTo, lnTo, cubicBezTo order).
+ */
+function extractCustGeomXml(spChildren: Array<OrderedElement>): string | undefined {
+  // Navigate: sp children -> spPr -> custGeom
+  for (const child of spChildren) {
+    if (child.spPr) {
+      const spPrChildren = child.spPr as Array<OrderedElement>;
+      for (const spPrChild of spPrChildren) {
+        if (spPrChild.custGeom) {
+          const custGeomChildren = spPrChild.custGeom as Array<OrderedElement>;
+          const attrs = (spPrChild[':@'] || {}) as Record<string, unknown>;
+          return `<custGeom>${serializeOrderedElement(custGeomChildren, attrs)}</custGeom>`;
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+function parseSlideBackground(cSld: Record<string, unknown> | undefined): Background {
   const bg = cSld?.bg as Record<string, unknown>;
-  if (!bg) return '#FFFFFF';
+  if (!bg) return { type: 'solid', color: '#FFFFFF' };
 
   const bgPr = bg.bgPr as Record<string, unknown>;
-  if (bgPr?.solidFill) {
-    return parseColor(bgPr.solidFill as Record<string, unknown>);
+  if (!bgPr) return { type: 'solid', color: '#FFFFFF' };
+
+  // Check for gradient fill
+  if (bgPr.gradFill) {
+    const gradient = parseGradientFill(bgPr.gradFill as Record<string, unknown>);
+    if (gradient) {
+      return { type: 'gradient', gradient };
+    }
   }
 
-  return '#FFFFFF';
+  // Check for solid fill
+  if (bgPr.solidFill) {
+    return { type: 'solid', color: parseColor(bgPr.solidFill as Record<string, unknown>) };
+  }
+
+  return { type: 'solid', color: '#FFFFFF' };
 }
 
 function extractTitle(slides: Slide[]): string | null {

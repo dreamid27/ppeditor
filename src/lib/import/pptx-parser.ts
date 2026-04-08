@@ -9,6 +9,7 @@ export const xmlParser = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: '@_',
   removeNSPrefix: true,
+  parseTagValue: false, // Keep text content as strings (prevents "01" → 1)
   isArray: (name) => {
     // Elements that can appear multiple times
     const arrayTags = ['sld', 'sp', 'pic', 'p', 'r', 'Relationship'];
@@ -23,6 +24,7 @@ export const xmlParserOrdered = new XMLParser({
   attributeNamePrefix: '@_',
   removeNSPrefix: true,
   preserveOrder: true,
+  parseTagValue: false, // Keep text content as strings (prevents "01" → 1)
 });
 
 /**
@@ -179,6 +181,34 @@ export function parseGradientFill(
 }
 
 /**
+ * Parse alpha (opacity) from a color node's <a:alpha val="..."/> child.
+ * Returns opacity as 0-1, or 1 if no alpha specified.
+ */
+export function parseAlpha(colorNode: Record<string, unknown> | undefined): number {
+  if (!colorNode) return 1;
+
+  // Check srgbClr for alpha child: <a:srgbClr val="..."><a:alpha val="20000"/></a:srgbClr>
+  const srgbClr = colorNode['srgbClr'] as Record<string, unknown> | undefined;
+  if (srgbClr) {
+    const alpha = srgbClr['alpha'] as Record<string, string> | undefined;
+    if (alpha?.['@_val']) {
+      return parseInt(alpha['@_val'], 10) / 100000;
+    }
+  }
+
+  // Check schemeClr for alpha child
+  const schemeClr = colorNode['schemeClr'] as Record<string, unknown> | undefined;
+  if (schemeClr) {
+    const alpha = schemeClr['alpha'] as Record<string, string> | undefined;
+    if (alpha?.['@_val']) {
+      return parseInt(alpha['@_val'], 10) / 100000;
+    }
+  }
+
+  return 1;
+}
+
+/**
  * Parse fill from shape properties
  * Checks gradient, solid, and noFill in order
  */
@@ -204,4 +234,18 @@ export function parseFill(spPr: Record<string, unknown> | undefined): Fill {
 
   // 4. Default
   return '#000000';
+}
+
+/**
+ * Parse fill opacity from shape properties.
+ * Returns opacity as 0-1.
+ */
+export function parseFillOpacity(spPr: Record<string, unknown> | undefined): number {
+  if (!spPr) return 1;
+
+  if (spPr.solidFill) {
+    return parseAlpha(spPr.solidFill as Record<string, unknown>);
+  }
+
+  return 1;
 }

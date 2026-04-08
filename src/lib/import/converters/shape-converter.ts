@@ -1,7 +1,7 @@
 // src/lib/import/converters/shape-converter.ts
 
 import type { ShapeElement, ShapeType, ShapeStyle } from '@/lib/document/types';
-import { emuToPoints, parseColor, parseFill } from '../pptx-parser';
+import { emuToPoints, parseColor, parseFill, parseFillOpacity } from '../pptx-parser';
 import { convertOoxmlPathToSvg } from './path-converter';
 import type { ImportWarning } from '../types';
 import { v4 as uuidv4 } from 'uuid';
@@ -57,7 +57,10 @@ export interface ShapeConversionResult {
 export function convertShapeElement(
   shapeNode: ShapeNode,
   slideIndex: number,
-  zIndex: number
+  zIndex: number,
+  scaleX: number = 1,
+  scaleY: number = 1,
+  custGeomXml?: string
 ): ShapeConversionResult {
   const spPr = shapeNode.spPr;
   if (!spPr) {
@@ -65,14 +68,15 @@ export function convertShapeElement(
   }
 
   // Get position and size (common to all shapes)
+  // Apply scale factors to normalize non-standard slide sizes to our coordinate system
   const xfrm = spPr.xfrm;
   const position = {
-    x: emuToPoints(xfrm?.off?.['@_x']),
-    y: emuToPoints(xfrm?.off?.['@_y']),
+    x: emuToPoints(xfrm?.off?.['@_x']) * scaleX,
+    y: emuToPoints(xfrm?.off?.['@_y']) * scaleY,
   };
   const size = {
-    width: emuToPoints(xfrm?.ext?.['@_cx']),
-    height: emuToPoints(xfrm?.ext?.['@_cy']),
+    width: emuToPoints(xfrm?.ext?.['@_cx']) * scaleX,
+    height: emuToPoints(xfrm?.ext?.['@_cy']) * scaleY,
   };
 
   // Parse rotation (in 60000ths of a degree)
@@ -81,12 +85,13 @@ export function convertShapeElement(
     rotation = parseInt(xfrm['@_rot'], 10) / 60000;
   }
 
-  // Parse fill (handles gradient, solid, noFill)
+  // Parse fill (handles gradient, solid, noFill) and fill opacity
   const fill = parseFill(spPr as Record<string, unknown>);
+  const opacity = parseFillOpacity(spPr as Record<string, unknown>);
 
-  // Parse stroke
+  // Parse stroke (scale uniformly using the average of scaleX/scaleY)
   const strokeWidth = spPr.ln?.['@_w']
-    ? emuToPoints(spPr.ln['@_w'])
+    ? emuToPoints(spPr.ln['@_w']) * ((scaleX + scaleY) / 2)
     : 0;
   const strokeColor = parseColor(spPr.ln?.solidFill as Record<string, unknown> | undefined);
 
@@ -120,7 +125,7 @@ export function convertShapeElement(
         position,
         size,
         rotation,
-        opacity: 1,
+        opacity,
         locked: false,
         zIndex,
         style,
@@ -131,8 +136,8 @@ export function convertShapeElement(
 
   // Try custom geometry
   const customGeom = spPr.custGeom;
-  if (customGeom) {
-    const pathResult = convertOoxmlPathToSvg(customGeom.pathLst as Record<string, unknown>);
+  if (customGeom && custGeomXml) {
+    const pathResult = convertOoxmlPathToSvg(custGeomXml);
     if (pathResult) {
       return {
         element: {
@@ -142,7 +147,7 @@ export function convertShapeElement(
           position,
           size,
           rotation,
-          opacity: 1,
+          opacity,
           locked: false,
           zIndex,
           style,

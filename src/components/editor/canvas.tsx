@@ -48,10 +48,35 @@ export function Canvas() {
     }
   };
 
-  const backgroundColor =
-    currentSlide?.background.type === 'solid'
-      ? currentSlide.background.color
-      : '#ffffff';
+  // Build background fill props for Konva Rect
+  const bgFillProps: Record<string, unknown> = (() => {
+    if (!currentSlide) return { fill: '#ffffff' };
+    const bg = currentSlide.background;
+    if (bg.type === 'solid') return { fill: bg.color };
+    if (bg.type === 'gradient') {
+      const { angle, stops } = bg.gradient;
+      const radians = (angle * Math.PI) / 180;
+      const cos = Math.cos(radians);
+      const sin = Math.sin(radians);
+      const w = dimensions.width;
+      const h = dimensions.height;
+      const colorStops: (number | string)[] = [];
+      for (const stop of stops) {
+        colorStops.push(stop.position);
+        const hex = stop.color.startsWith('#') ? stop.color.slice(1) : stop.color;
+        const r = parseInt(hex.slice(0, 2), 16);
+        const g = parseInt(hex.slice(2, 4), 16);
+        const b = parseInt(hex.slice(4, 6), 16);
+        colorStops.push(`rgba(${r}, ${g}, ${b}, ${stop.opacity ?? 1})`);
+      }
+      return {
+        fillLinearGradientStartPoint: { x: w / 2 - (cos * w) / 2, y: h / 2 - (sin * h) / 2 },
+        fillLinearGradientEndPoint: { x: w / 2 + (cos * w) / 2, y: h / 2 + (sin * h) / 2 },
+        fillLinearGradientColorStops: colorStops,
+      };
+    }
+    return { fill: '#ffffff' };
+  })();
 
   // Sort elements by zIndex
   const sortedElements = [...(currentSlide?.elements || [])].sort(
@@ -77,7 +102,7 @@ export function Canvas() {
               y={0}
               width={dimensions.width}
               height={dimensions.height}
-              fill={backgroundColor}
+              {...bgFillProps}
               listening={false}
             />
 

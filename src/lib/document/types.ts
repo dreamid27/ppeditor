@@ -10,7 +10,7 @@ export interface Size {
   height: number; // percentage 0-1
 }
 
-export type BackgroundType = 'solid' | 'image';
+export type BackgroundType = 'solid' | 'image' | 'gradient';
 
 export interface SolidBackground {
   type: 'solid';
@@ -22,7 +22,12 @@ export interface ImageBackground {
   src: string;
 }
 
-export type Background = SolidBackground | ImageBackground;
+export interface GradientBackground {
+  type: 'gradient';
+  gradient: LinearGradient;
+}
+
+export type Background = SolidBackground | ImageBackground | GradientBackground;
 
 export interface BaseElement {
   id: string;

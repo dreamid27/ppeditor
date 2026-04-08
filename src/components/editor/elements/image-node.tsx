@@ -57,11 +57,13 @@ export function ImageNode({
 
   const handleDragEnd = (e: Konva.KonvaEventObject<DragEvent>) => {
     pushHistory();
-    // Convert pixels back to points
+    // node.x()/y() is at center due to offset — subtract offset to get top-left
+    const newWidth = e.target.width();
+    const newHeight = e.target.height();
     updateElement(currentSlideId, element.id, {
       position: {
-        x: e.target.x() / scaleX,
-        y: e.target.y() / scaleY,
+        x: (e.target.x() - newWidth / 2) / scaleX,
+        y: (e.target.y() - newHeight / 2) / scaleY,
       },
     });
   };
@@ -75,18 +77,23 @@ export function ImageNode({
     const nodeScaleX = node.scaleX();
     const nodeScaleY = node.scaleY();
 
+    const newWidth = node.width() * nodeScaleX;
+    const newHeight = node.height() * nodeScaleY;
+
     node.scaleX(1);
     node.scaleY(1);
+    node.offsetX(newWidth / 2);
+    node.offsetY(newHeight / 2);
 
-    // Convert pixels back to points
+    // node.x()/y() is at center due to offset — subtract offset to get top-left
     updateElement(currentSlideId, element.id, {
       position: {
-        x: node.x() / scaleX,
-        y: node.y() / scaleY,
+        x: (node.x() - newWidth / 2) / scaleX,
+        y: (node.y() - newHeight / 2) / scaleY,
       },
       size: {
-        width: (node.width() * nodeScaleX) / scaleX,
-        height: (node.height() * nodeScaleY) / scaleY,
+        width: newWidth / scaleX,
+        height: newHeight / scaleY,
       },
       rotation: node.rotation(),
     });
@@ -99,10 +106,12 @@ export function ImageNode({
       <KonvaImage
         ref={imageRef}
         image={image}
-        x={x}
-        y={y}
+        x={x + width / 2}
+        y={y + height / 2}
         width={width}
         height={height}
+        offsetX={width / 2}
+        offsetY={height / 2}
         rotation={element.rotation}
         opacity={element.opacity}
         draggable={!element.locked}

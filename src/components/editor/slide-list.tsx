@@ -22,10 +22,12 @@ export function SlideList() {
               : 'border-transparent hover:border-muted-foreground/30'
           )}
           style={{
-            backgroundColor:
+            background:
               slide.background.type === 'solid'
                 ? slide.background.color
-                : '#ffffff',
+                : slide.background.type === 'gradient'
+                  ? `linear-gradient(${slide.background.gradient.angle}deg, ${slide.background.gradient.stops.map(s => s.color).join(', ')})`
+                  : '#ffffff',
           }}
         >
           <span className="absolute bottom-1 left-1 text-xs text-muted-foreground">

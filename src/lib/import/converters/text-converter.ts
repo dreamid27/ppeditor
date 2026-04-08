@@ -44,7 +44,9 @@ interface ShapeNode {
 
 export function convertTextElement(
   shapeNode: ShapeNode,
-  zIndex: number
+  zIndex: number,
+  scaleX: number = 1,
+  scaleY: number = 1
 ): TextElement | null {
   const txBody = shapeNode.txBody;
   if (!txBody) return null;
@@ -84,14 +86,15 @@ export function convertTextElement(
   if (!content.trim()) return null;
 
   // Get position and size
+  // Apply scale factors to normalize non-standard slide sizes to our coordinate system
   const xfrm = shapeNode.spPr?.xfrm;
   const position = {
-    x: emuToPoints(xfrm?.off?.['@_x']),
-    y: emuToPoints(xfrm?.off?.['@_y']),
+    x: emuToPoints(xfrm?.off?.['@_x']) * scaleX,
+    y: emuToPoints(xfrm?.off?.['@_y']) * scaleY,
   };
   const size = {
-    width: emuToPoints(xfrm?.ext?.['@_cx']),
-    height: emuToPoints(xfrm?.ext?.['@_cy']),
+    width: emuToPoints(xfrm?.ext?.['@_cx']) * scaleX,
+    height: emuToPoints(xfrm?.ext?.['@_cy']) * scaleY,
   };
 
   return {
@@ -106,7 +109,7 @@ export function convertTextElement(
     content,
     style: {
       fontFamily: dominantStyle.fontFamily || 'Arial',
-      fontSize: dominantStyle.fontSize || 18,
+      fontSize: (dominantStyle.fontSize || 18) * scaleY,
       fontWeight: dominantStyle.fontWeight || 400,
       color: dominantStyle.color || '#000000',
       align: dominantStyle.align || 'left',

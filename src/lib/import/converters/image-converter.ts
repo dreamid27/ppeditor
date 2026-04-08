@@ -40,7 +40,9 @@ export async function convertImageElement(
   slideIndex: number,
   zIndex: number,
   relationships: Relationship[],
-  zip: JSZip
+  zip: JSZip,
+  scaleX: number = 1,
+  scaleY: number = 1
 ): Promise<ImageConversionResult> {
   const embedId = picNode.blipFill?.blip?.['@_embed'];
   if (!embedId) {
@@ -85,14 +87,15 @@ export async function convertImageElement(
   const src = `data:${mimeType};base64,${imageData}`;
 
   // Get position and size
+  // Apply scale factors to normalize non-standard slide sizes to our coordinate system
   const xfrm = picNode.spPr?.xfrm;
   const position = {
-    x: emuToPoints(xfrm?.off?.['@_x']),
-    y: emuToPoints(xfrm?.off?.['@_y']),
+    x: emuToPoints(xfrm?.off?.['@_x']) * scaleX,
+    y: emuToPoints(xfrm?.off?.['@_y']) * scaleY,
   };
   const size = {
-    width: emuToPoints(xfrm?.ext?.['@_cx']),
-    height: emuToPoints(xfrm?.ext?.['@_cy']),
+    width: emuToPoints(xfrm?.ext?.['@_cx']) * scaleX,
+    height: emuToPoints(xfrm?.ext?.['@_cy']) * scaleY,
   };
 
   // Parse rotation

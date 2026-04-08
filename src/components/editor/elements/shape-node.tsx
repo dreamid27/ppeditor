@@ -152,7 +152,15 @@ export function ShapeNode({
   };
 
   // Get fill props (handles solid colors and gradients)
-  const fillProps = getKonvaFillProps(element.style.fill, width, height);
+  // For path shapes, gradient endpoints must be in viewBox coordinate space
+  // since the path is drawn in viewBox coords then scaled via scaleX/scaleY
+  const gradientWidth = element.shapeType === 'path' && element.viewBox
+    ? element.viewBox.width
+    : width;
+  const gradientHeight = element.shapeType === 'path' && element.viewBox
+    ? element.viewBox.height
+    : height;
+  const fillProps = getKonvaFillProps(element.style.fill, gradientWidth, gradientHeight);
 
   const commonProps = {
     ref: shapeRef as any,
