@@ -136,3 +136,13 @@ export const GRADIENT_PRESETS: { name: string; gradient: LinearGradient }[] = [
     },
   },
 ];
+
+/**
+ * Convert LinearGradient to CSS linear-gradient string for preview
+ */
+function gradientToCss(gradient: LinearGradient): string {
+  const stops = gradient.stops
+    .map((stop) => `${stop.color} ${stop.position * 100}%`)
+    .join(', ');
+  return `linear-gradient(${gradient.angle}deg, ${stops})`;
+}
