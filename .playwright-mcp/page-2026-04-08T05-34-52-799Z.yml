@@ -1,0 +1,29 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e37]:
+    - generic [ref=e38]:
+      - textbox [ref=e40]: Test Presentation
+      - generic [ref=e41]:
+        - button "Undo (Ctrl+Z)" [disabled]:
+          - img
+        - button "Redo (Ctrl+Shift+Z)" [disabled]:
+          - img
+        - button "Export" [ref=e43]:
+          - img
+          - text: Export
+    - generic [ref=e45]: Select an element to edit properties
+    - generic [ref=e47]:
+      - button "Select (V)" [ref=e48]:
+        - img
+      - button "Text (T)" [ref=e49]:
+        - img
+      - button "Shapes" [ref=e50]:
+        - img
+      - button "Image" [ref=e51]:
+        - img
+    - generic [ref=e56]:
+      - button "1" [ref=e57]:
+        - generic [ref=e58]: "1"
+      - button [ref=e59]:
+        - img
+  - button "Open TanStack Devtools" [ref=e35] [cursor=pointer]:
+    - img "TanStack Devtools" [ref=e36]

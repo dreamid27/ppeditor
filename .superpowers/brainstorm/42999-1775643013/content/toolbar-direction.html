@@ -1,0 +1,157 @@
+<h2>Top Properties Bar — Design Direction</h2>
+<p class="subtitle">Which visual style feels right for your editor? (Canva-inspired variations)</p>
+
+<div class="cards">
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 20px; background: #fafafa;">
+      <!-- Approach A: Pill Groups -->
+      <div style="display:flex; align-items:center; gap:12px; background:#fff; border-radius:12px; padding:8px 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid #e8e8e8;">
+        <!-- Font group -->
+        <div style="display:flex; align-items:center; gap:6px; background:#f5f5f5; border-radius:8px; padding:4px 10px;">
+          <span style="font-size:13px; font-weight:500; color:#333;">Figtree</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 5L6 8L9 5" stroke="#666" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </div>
+        <!-- Divider -->
+        <div style="width:1px; height:20px; background:#e5e5e5;"></div>
+        <!-- Size group -->
+        <div style="display:flex; align-items:center; gap:2px; background:#f5f5f5; border-radius:8px; padding:2px;">
+          <div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;color:#666;font-size:16px;">−</div>
+          <div style="min-width:36px;text-align:center;font-size:13px;font-weight:500;color:#333;padding:0 4px;">24</div>
+          <div style="width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;color:#666;font-size:16px;">+</div>
+        </div>
+        <!-- Divider -->
+        <div style="width:1px; height:20px; background:#e5e5e5;"></div>
+        <!-- Format buttons -->
+        <div style="display:flex; gap:2px; background:#f5f5f5; border-radius:8px; padding:2px;">
+          <div style="width:32px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-weight:700;font-size:13px;color:#333;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,0.06);">B</div>
+          <div style="width:32px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-size:13px;color:#666;">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 4H7M5 4V12M9 4H13M11 4V12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <!-- Divider -->
+        <div style="width:1px; height:20px; background:#e5e5e5;"></div>
+        <!-- Alignment -->
+        <div style="display:flex; gap:2px; background:#f5f5f5; border-radius:8px; padding:2px;">
+          <div style="width:32px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,0.06);">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 2H10M1 6H7M1 10H10M1 14H5" stroke="#333" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <div style="width:32px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2H12M3.5 6H10.5M2 10H12M4 14H10" stroke="#999" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <div style="width:32px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M4 2H13M7 6H13M4 10H13M9 14H13" stroke="#999" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <!-- Divider -->
+        <div style="width:1px; height:20px; background:#e5e5e5;"></div>
+        <!-- Color -->
+        <div style="display:flex; align-items:center; gap:6px;">
+          <div style="width:28px;height:28px;border-radius:8px;background:#333;border:2px solid #e5e5e5;cursor:pointer;"></div>
+          <span style="font-size:11px;color:#999;">Color</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A — Pill Groups</h3>
+      <p>Controls grouped in soft pill-shaped containers with subtle backgrounds. Active states use white cards with micro-shadows. Very Canva-like.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 20px; background: #fafafa;">
+      <!-- Approach B: Floating Segments -->
+      <div style="display:flex; align-items:center; gap:16px; background:#fff; border-radius:14px; padding:10px 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); border: 1px solid #f0f0f0;">
+        <!-- Font -->
+        <div style="display:flex; align-items:center; gap:8px; padding:6px 14px; border:1.5px solid #e8e8e8; border-radius:10px; cursor:pointer;">
+          <span style="font-size:14px; font-weight:500; color:#333;">Figtree</span>
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 5L6 8L9 5" stroke="#999" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </div>
+        <!-- Size -->
+        <div style="display:flex; align-items:center; border:1.5px solid #e8e8e8; border-radius:10px; overflow:hidden;">
+          <div style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#999;font-size:16px;border-right:1px solid #eee;">−</div>
+          <div style="min-width:42px;text-align:center;font-size:14px;font-weight:600;color:#333;padding:0 6px;">24</div>
+          <div style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#999;font-size:16px;border-left:1px solid #eee;">+</div>
+        </div>
+        <!-- Format -->
+        <div style="display:flex; border:1.5px solid #e8e8e8; border-radius:10px; overflow:hidden;">
+          <div style="width:36px;height:34px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;background:linear-gradient(135deg,#7c5cfc,#6c4ce0);border-right:1px solid #eee;">B</div>
+          <div style="width:36px;height:34px;display:flex;align-items:center;justify-content:center;font-style:italic;font-size:14px;color:#999;">I</div>
+        </div>
+        <!-- Alignment -->
+        <div style="display:flex; border:1.5px solid #e8e8e8; border-radius:10px; overflow:hidden;">
+          <div style="width:36px;height:34px;display:flex;align-items:center;justify-content:center;background:#f8f7ff;">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 2H10M1 6H7M1 10H10M1 14H5" stroke="#7c5cfc" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <div style="width:36px;height:34px;display:flex;align-items:center;justify-content:center;">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2H12M3.5 6H10.5M2 10H12M4 14H10" stroke="#ccc" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <div style="width:36px;height:34px;display:flex;align-items:center;justify-content:center;">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M4 2H13M7 6H13M4 10H13M9 14H13" stroke="#ccc" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <!-- Color -->
+        <div style="display:flex;align-items:center;gap:8px;padding:6px 12px;border:1.5px solid #e8e8e8;border-radius:10px;cursor:pointer;">
+          <div style="width:22px;height:22px;border-radius:50%;background:#333;border:2px solid #fff;box-shadow:0 0 0 1.5px #e5e5e5;"></div>
+          <span style="font-size:13px;color:#666;">Color</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B — Floating Segments</h3>
+      <p>Each control group lives in its own bordered segment. Active states use the primary color as accent. More spacious, slightly more modern.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="c" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 20px; background: #fafafa;">
+      <!-- Approach C: Clean Minimal -->
+      <div style="display:flex; align-items:center; gap:6px; background:#fff; padding:8px 16px; border-bottom: 1px solid #eee;">
+        <!-- Font -->
+        <div style="display:flex; align-items:center; gap:6px; padding:6px 12px; border-radius:8px; cursor:pointer; background:#f7f7f7;">
+          <span style="font-size:13px; font-weight:500; color:#333;">Figtree</span>
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none"><path d="M2.5 4L5 6.5L7.5 4" stroke="#999" stroke-width="1.2" stroke-linecap="round"/></svg>
+        </div>
+        <div style="width:1px;height:16px;background:#eee;margin:0 4px;"></div>
+        <!-- Size -->
+        <div style="display:flex;align-items:center;gap:0;">
+          <div style="width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;color:#bbb;font-size:14px;">−</div>
+          <span style="font-size:13px;font-weight:500;color:#333;min-width:28px;text-align:center;">24</span>
+          <div style="width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;color:#bbb;font-size:14px;">+</div>
+        </div>
+        <div style="width:1px;height:16px;background:#eee;margin:0 4px;"></div>
+        <!-- Format -->
+        <div style="display:flex;gap:1px;">
+          <div style="width:30px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-weight:700;font-size:13px;color:#333;background:#ededff;">B</div>
+          <div style="width:30px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;font-style:italic;font-size:13px;color:#bbb;">I</div>
+        </div>
+        <div style="width:1px;height:16px;background:#eee;margin:0 4px;"></div>
+        <!-- Alignment -->
+        <div style="display:flex;gap:1px;">
+          <div style="width:30px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;background:#ededff;">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M1 2H10M1 6H7M1 10H10" stroke="#5b4cd4" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <div style="width:30px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2 2H12M3.5 6H10.5M2 10H12" stroke="#ccc" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <div style="width:30px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;">
+            <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M4 2H13M7 6H13M4 10H13" stroke="#ccc" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+        <div style="width:1px;height:16px;background:#eee;margin:0 4px;"></div>
+        <!-- Color -->
+        <div style="width:24px;height:24px;border-radius:6px;background:#333;border:2px solid #e5e5e5;cursor:pointer;"></div>
+        <div style="flex:1;"></div>
+        <!-- Position grouped far right -->
+        <div style="display:flex;align-items:center;gap:8px;color:#bbb;font-size:11px;">
+          <span>X <b style="color:#666;">120</b></span>
+          <span>Y <b style="color:#666;">80</b></span>
+          <span style="margin-left:4px;">W <b style="color:#666;">400</b></span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C — Clean Minimal</h3>
+      <p>Stripped down, Notion-like. Formatting controls front and center, position/size pushed to the far right as secondary info. Maximum focus on creative controls.</p>
+    </div>
+  </div>
+</div>

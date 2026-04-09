@@ -34,6 +34,7 @@ function getKonvaFillProps(
   height: number
 ): Record<string, unknown> {
   if (typeof fill === 'string') {
+    if (fill === 'transparent') return {};
     return { fill };
   }
 
@@ -103,16 +104,18 @@ export function ShapeNode({
   const handleDragEnd = (e: Konva.KonvaEventObject<DragEvent>) => {
     pushHistory();
 
-    // Ellipse and triangle are center-positioned, need to offset back to top-left
+    // All shapes now use center-based positioning via offset
+    // node.x()/y() is at center — subtract offset to get top-left
+    const nodeW = e.target.width();
+    const nodeH = e.target.height();
     const isCenterBased = element.shapeType === 'ellipse' || element.shapeType === 'triangle';
-    const offsetX = isCenterBased ? width / 2 : 0;
-    const offsetY = isCenterBased ? height / 2 : 0;
+    const oX = isCenterBased ? nodeW / 2 : e.target.offsetX();
+    const oY = isCenterBased ? nodeH / 2 : e.target.offsetY();
 
-    // Convert pixels back to points
     updateElement(currentSlideId, element.id, {
       position: {
-        x: (e.target.x() - offsetX) / scaleX,
-        y: (e.target.y() - offsetY) / scaleY,
+        x: (e.target.x() - oX) / scaleX,
+        y: (e.target.y() - oY) / scaleY,
       },
     });
   };
@@ -130,18 +133,23 @@ export function ShapeNode({
     node.scaleX(1);
     node.scaleY(1);
 
-    // Ellipse and triangle are center-positioned, need to offset back to top-left
-    const isCenterBased = element.shapeType === 'ellipse' || element.shapeType === 'triangle';
     const newWidth = node.width() * nodeScaleX;
     const newHeight = node.height() * nodeScaleY;
-    const offsetX = isCenterBased ? newWidth / 2 : 0;
-    const offsetY = isCenterBased ? newHeight / 2 : 0;
 
-    // Convert pixels back to points
+    // All shapes use center-based positioning — subtract offset to get top-left
+    const isCenterBased = element.shapeType === 'ellipse' || element.shapeType === 'triangle';
+    const oX = isCenterBased ? newWidth / 2 : newWidth / 2;
+    const oY = isCenterBased ? newHeight / 2 : newHeight / 2;
+
+    if (!isCenterBased) {
+      node.offsetX(newWidth / 2);
+      node.offsetY(newHeight / 2);
+    }
+
     updateElement(currentSlideId, element.id, {
       position: {
-        x: (node.x() - offsetX) / scaleX,
-        y: (node.y() - offsetY) / scaleY,
+        x: (node.x() - oX) / scaleX,
+        y: (node.y() - oY) / scaleY,
       },
       size: {
         width: newWidth / scaleX,
@@ -162,10 +170,16 @@ export function ShapeNode({
     : height;
   const fillProps = getKonvaFillProps(element.style.fill, gradientWidth, gradientHeight);
 
+  // Use center-based rotation for rectangle and path shapes (PPTX rotates around center)
+  const useCenterRotation = element.shapeType === 'rectangle' || element.shapeType === 'path'
+    || element.shapeType === 'arrow' || element.shapeType === 'line';
+
   const commonProps = {
     ref: shapeRef as any,
-    x,
-    y,
+    x: useCenterRotation ? x + width / 2 : x,
+    y: useCenterRotation ? y + height / 2 : y,
+    offsetX: useCenterRotation ? width / 2 : 0,
+    offsetY: useCenterRotation ? height / 2 : 0,
     rotation: element.rotation,
     opacity: element.opacity,
     stroke: element.style.stroke,
@@ -233,11 +247,16 @@ export function ShapeNode({
         // Scale factor to fit path's viewBox coordinates into element's pixel size
         const scalePathX = width / (element.viewBox?.width || 1);
         const scalePathY = height / (element.viewBox?.height || 1);
+        // For paths, offset must be in viewBox coords (pre-scale), not pixel coords
+        const viewBoxW = element.viewBox?.width || 1;
+        const viewBoxH = element.viewBox?.height || 1;
 
         return (
           <Path
             {...commonProps}
             {...fillProps}
+            offsetX={viewBoxW / 2}
+            offsetY={viewBoxH / 2}
             data={element.pathData || ''}
             scaleX={scalePathX}
             scaleY={scalePathY}

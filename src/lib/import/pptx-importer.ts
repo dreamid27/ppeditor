@@ -254,6 +254,10 @@ async function parseSlide(
         const chExtCx = parseInt(grpXfrm?.chExt?.['@_cx'] || '0', 10);
         const chExtCy = parseInt(grpXfrm?.chExt?.['@_cy'] || '0', 10);
 
+        // Group rotation in degrees (OOXML uses 60000ths of a degree)
+        const grpRotRaw = parseInt(grpXfrm?.['@_rot'] || '0', 10);
+        const grpRotDeg = grpRotRaw / 60000;
+
         // Collect child elements before transform
         const preCount = elements.length;
         await processChildren(grpChildren);
@@ -266,6 +270,8 @@ async function parseSlide(
           const grpOffYPt = emuToPoints(grpOffY) * scaleY;
           const chOffXPt = emuToPoints(chOffX) * scaleX;
           const chOffYPt = emuToPoints(chOffY) * scaleY;
+          const grpWidthPt = emuToPoints(grpExtCx) * scaleX;
+          const grpHeightPt = emuToPoints(grpExtCy) * scaleY;
 
           for (let i = preCount; i < elements.length; i++) {
             const el = elements[i];
@@ -276,6 +282,27 @@ async function parseSlide(
             el.size.height = el.size.height * grpScaleY;
             if (el.type === 'text') {
               el.style.fontSize = el.style.fontSize * grpScaleY;
+            }
+
+            // Apply group rotation: rotate child position around group center
+            if (grpRotDeg !== 0) {
+              const grpCenterX = grpOffXPt + grpWidthPt / 2;
+              const grpCenterY = grpOffYPt + grpHeightPt / 2;
+              const elCenterX = el.position.x + el.size.width / 2;
+              const elCenterY = el.position.y + el.size.height / 2;
+
+              const rad = (grpRotDeg * Math.PI) / 180;
+              const cos = Math.cos(rad);
+              const sin = Math.sin(rad);
+              const dx = elCenterX - grpCenterX;
+              const dy = elCenterY - grpCenterY;
+
+              const rotatedCenterX = grpCenterX + dx * cos - dy * sin;
+              const rotatedCenterY = grpCenterY + dx * sin + dy * cos;
+
+              el.position.x = rotatedCenterX - el.size.width / 2;
+              el.position.y = rotatedCenterY - el.size.height / 2;
+              el.rotation = (el.rotation || 0) + grpRotDeg;
             }
           }
         }

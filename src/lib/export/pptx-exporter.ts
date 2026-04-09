@@ -349,6 +349,8 @@ function addTextToSlide(pptxSlide: PptxGenJS.Slide, element: TextElement) {
     fontFace: element.style.fontFamily.replace(' Variable', ''),
     color: element.style.color.replace('#', ''),
     bold: element.style.fontWeight >= 600,
+    italic: element.style.fontStyle === 'italic',
+    underline: { style: element.style.textDecoration === 'underline' ? 'sng' : 'none' },
     align: element.style.align,
     valign: 'top', // Align text to top of text box
     rotate: element.rotation,

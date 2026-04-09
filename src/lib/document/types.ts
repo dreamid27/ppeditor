@@ -78,6 +78,8 @@ export interface TextStyle {
   fontFamily: string;
   fontSize: number;
   fontWeight: number;
+  fontStyle: 'normal' | 'italic';
+  textDecoration: 'none' | 'underline';
   color: string;
   align: 'left' | 'center' | 'right';
   lineHeight: number;

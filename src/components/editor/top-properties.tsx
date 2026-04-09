@@ -1,16 +1,20 @@
+import React from 'react';
 import {
   AlignCenter,
   AlignLeft,
   AlignRight,
   Bold,
+  Italic,
   Minus,
   Plus,
   RotateCw,
+  Underline,
 } from 'lucide-react';
 import type { Background, ImageElement, ShapeElement, TextElement } from '@/lib/document/types';
 import { useEditorStore } from '@/stores/editor-store';
 import { Input } from '@/components/ui/input';
 import { FontPicker } from '@/components/ui/font-picker';
+import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import {
   Tooltip,
   TooltipContent,
@@ -120,6 +124,144 @@ export function TopProperties() {
   return null;
 }
 
+const FONT_SIZE_PRESETS = [6, 8, 10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 40, 44, 48, 56, 64, 72, 80, 96, 120, 144];
+
+function FontSizePicker({
+  value,
+  onChange,
+}: {
+  value: number;
+  onChange: (size: number) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const [draft, setDraft] = React.useState(String(value));
+  const inputRef = React.useRef<HTMLInputElement>(null);
+  const popoverRef = React.useRef<HTMLDivElement>(null);
+
+  // Sync draft when value changes externally
+  React.useEffect(() => {
+    if (!inputRef.current || document.activeElement !== inputRef.current) {
+      setDraft(String(value));
+    }
+  }, [value]);
+
+  // Close dropdown when clicking outside both input and popover
+  React.useEffect(() => {
+    if (!open) return;
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (
+        inputRef.current?.contains(target) ||
+        popoverRef.current?.contains(target)
+      ) return;
+      commitValue(draft);
+      setOpen(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    return () => document.removeEventListener('pointerdown', handlePointerDown);
+  });
+
+  const commitValue = (raw: string) => {
+    const n = Math.min(200, Math.max(8, Math.round(Number(raw))));
+    if (!isNaN(n)) {
+      onChange(n);
+      setDraft(String(n));
+    } else {
+      setDraft(String(value));
+    }
+  };
+
+  return (
+    <Pill>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60 hover:text-foreground"
+              onClick={() => onChange(Math.max(8, value - 2))}
+            />
+          }
+        >
+          <Minus className="size-3.5" />
+        </TooltipTrigger>
+        <TooltipContent>Decrease font size</TooltipContent>
+      </Tooltip>
+
+      <input
+        ref={inputRef}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onClick={(e) => (e.target as HTMLInputElement).select()}
+        onFocus={() => setOpen(true)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            commitValue(draft);
+            setOpen(false);
+            inputRef.current?.blur();
+          }
+          if (e.key === 'Escape') {
+            setDraft(String(value));
+            setOpen(false);
+            inputRef.current?.blur();
+          }
+        }}
+        className="h-7 w-10 border-none bg-transparent text-center text-sm font-medium outline-none"
+      />
+
+      {open && (
+        <PopoverPrimitive.Root open>
+          <PopoverPrimitive.Portal>
+            <PopoverPrimitive.Positioner
+              side="bottom"
+              align="center"
+              sideOffset={6}
+              anchor={inputRef}
+              className="isolate z-50"
+            >
+              <PopoverPrimitive.Popup
+                ref={popoverRef}
+                className="max-h-64 w-24 overflow-y-auto rounded-xl bg-popover p-1 text-sm text-popover-foreground shadow-lg ring-1 ring-foreground/5"
+              >
+                {FONT_SIZE_PRESETS.map((size) => (
+                  <button
+                    key={size}
+                    className={cn(
+                      'flex w-full items-center rounded-lg px-3 py-1.5 text-sm tabular-nums hover:bg-accent',
+                      size === value && 'bg-accent font-medium'
+                    )}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      onChange(size);
+                      setDraft(String(size));
+                      setOpen(false);
+                    }}
+                  >
+                    {size}
+                  </button>
+                ))}
+              </PopoverPrimitive.Popup>
+            </PopoverPrimitive.Positioner>
+          </PopoverPrimitive.Portal>
+        </PopoverPrimitive.Root>
+      )}
+
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <button
+              className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60 hover:text-foreground"
+              onClick={() => onChange(Math.min(200, value + 2))}
+            />
+          }
+        >
+          <Plus className="size-3.5" />
+        </TooltipTrigger>
+        <TooltipContent>Increase font size</TooltipContent>
+      </Tooltip>
+    </Pill>
+  );
+}
+
 function TextTopProperties({ element }: { element: TextElement }) {
   const { currentSlideId, updateElement, pushHistory } = useEditorStore();
 
@@ -141,52 +283,16 @@ function TextTopProperties({ element }: { element: TextElement }) {
       <Divider />
 
       {/* Font Size */}
-      <Pill>
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <button
-                className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60 hover:text-foreground"
-                onClick={() =>
-                  update({ style: { ...element.style, fontSize: Math.max(8, element.style.fontSize - 2) } })
-                }
-              />
-            }
-          >
-            <Minus className="size-3.5" />
-          </TooltipTrigger>
-          <TooltipContent>Decrease font size</TooltipContent>
-        </Tooltip>
-        <Input
-          type="number"
-          value={element.style.fontSize}
-          onChange={(e) =>
-            update({ style: { ...element.style, fontSize: Number(e.target.value) } })
-          }
-          className="h-7 w-14 border-none bg-transparent text-center text-sm font-medium shadow-none focus-visible:ring-0"
-          min={8}
-          max={200}
-        />
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <button
-                className="flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60 hover:text-foreground"
-                onClick={() =>
-                  update({ style: { ...element.style, fontSize: Math.min(200, element.style.fontSize + 2) } })
-                }
-              />
-            }
-          >
-            <Plus className="size-3.5" />
-          </TooltipTrigger>
-          <TooltipContent>Increase font size</TooltipContent>
-        </Tooltip>
-      </Pill>
+      <FontSizePicker
+        value={element.style.fontSize}
+        onChange={(size) =>
+          update({ style: { ...element.style, fontSize: size } })
+        }
+      />
 
       <Divider />
 
-      {/* Bold */}
+      {/* Bold / Italic / Underline */}
       <Pill>
         <PillToggle
           active={element.style.fontWeight >= 600}
@@ -198,6 +304,28 @@ function TextTopProperties({ element }: { element: TextElement }) {
           tooltip="Bold"
         >
           <Bold className="size-3.5" />
+        </PillToggle>
+        <PillToggle
+          active={element.style.fontStyle === 'italic'}
+          onClick={() =>
+            update({
+              style: { ...element.style, fontStyle: element.style.fontStyle === 'italic' ? 'normal' : 'italic' },
+            })
+          }
+          tooltip="Italic"
+        >
+          <Italic className="size-3.5" />
+        </PillToggle>
+        <PillToggle
+          active={element.style.textDecoration === 'underline'}
+          onClick={() =>
+            update({
+              style: { ...element.style, textDecoration: element.style.textDecoration === 'underline' ? 'none' : 'underline' },
+            })
+          }
+          tooltip="Underline"
+        >
+          <Underline className="size-3.5" />
         </PillToggle>
       </Pill>
 

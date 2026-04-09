@@ -1,0 +1,114 @@
+<h2>Custom Gradient Editor — Layout</h2>
+<p class="subtitle">How should the gradient tab look inside the FillPickerPopover?</p>
+
+<div class="cards">
+  <div class="card" data-choice="a" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 20px; background: #fafafa;">
+      <!-- Approach A: Compact -->
+      <div style="background:#fff; border-radius:14px; padding:16px; width:260px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); border: 1px solid #f0f0f0;">
+        <!-- Tabs -->
+        <div style="display:flex; gap:4px; background:#f3f3f3; border-radius:8px; padding:3px; margin-bottom:12px;">
+          <div style="flex:1; text-align:center; padding:4px 0; font-size:12px; color:#999;">Solid</div>
+          <div style="flex:1; text-align:center; padding:4px 0; font-size:12px; background:#fff; border-radius:6px; box-shadow:0 1px 2px rgba(0,0,0,0.06); font-weight:500;">Gradient</div>
+        </div>
+        <!-- Preview -->
+        <div style="height:40px; border-radius:8px; background:linear-gradient(90deg, #667eea 0%, #f97316 50%, #764ba2 100%); margin-bottom:8px;"></div>
+        <!-- Gradient bar with stops -->
+        <div style="position:relative; height:24px; margin-bottom:12px;">
+          <div style="height:12px; border-radius:6px; background:linear-gradient(90deg, #667eea 0%, #f97316 50%, #764ba2 100%); margin-top:6px;"></div>
+          <!-- Stop 1 -->
+          <div style="position:absolute; left:0; top:0; width:20px; height:24px; background:#667eea; border:2.5px solid #fff; border-radius:6px; box-shadow:0 1px 3px rgba(0,0,0,0.3); cursor:pointer;"></div>
+          <!-- Stop 2 -->
+          <div style="position:absolute; left:calc(50% - 10px); top:0; width:20px; height:24px; background:#f97316; border:2.5px solid #fff; border-radius:6px; box-shadow:0 1px 3px rgba(0,0,0,0.3); cursor:pointer;"></div>
+          <!-- Stop 3 -->
+          <div style="position:absolute; right:0; top:0; width:20px; height:24px; background:#764ba2; border:2.5px solid #fff; border-radius:6px; box-shadow:0 1px 3px rgba(0,0,0,0.3); cursor:pointer;"></div>
+        </div>
+        <!-- Angle -->
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px;">
+          <span style="font-size:11px; color:#999; min-width:36px;">Angle</span>
+          <div style="flex:1; height:4px; background:#eee; border-radius:2px; position:relative;">
+            <div style="position:absolute; left:25%; top:-4px; width:12px; height:12px; background:#fff; border:2px solid #ddd; border-radius:50%;"></div>
+          </div>
+          <div style="width:48px; height:28px; border:1px solid #e5e5e5; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:12px; color:#333;">90°</div>
+        </div>
+        <!-- Add stop button -->
+        <div style="display:flex; align-items:center; justify-content:center; gap:4px; padding:6px; border:1px dashed #ddd; border-radius:8px; font-size:11px; color:#999; cursor:pointer;">
+          + Add stop
+        </div>
+        <!-- Separator -->
+        <div style="height:1px; background:#eee; margin:12px 0;"></div>
+        <!-- Presets label -->
+        <div style="font-size:10px; color:#999; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Presets</div>
+        <!-- Preset grid (small) -->
+        <div style="display:grid; grid-template-columns:repeat(6,1fr); gap:4px;">
+          <div style="height:20px; border-radius:4px; background:linear-gradient(90deg,#0066ff,#00ccff);"></div>
+          <div style="height:20px; border-radius:4px; background:linear-gradient(45deg,#ff6b6b,#ffc93c);"></div>
+          <div style="height:20px; border-radius:4px; background:linear-gradient(135deg,#667eea,#764ba2);"></div>
+          <div style="height:20px; border-radius:4px; background:linear-gradient(90deg,#11998e,#38ef7d);"></div>
+          <div style="height:20px; border-radius:4px; background:linear-gradient(45deg,#ff9a9e,#fecfef);"></div>
+          <div style="height:20px; border-radius:4px; background:linear-gradient(180deg,#485563,#29323c);"></div>
+          <div style="height:20px; border-radius:4px; background:linear-gradient(90deg,#a1c4fd,#c2e9fb);"></div>
+          <div style="height:20px; border-radius:4px; background:linear-gradient(45deg,#f12711,#f5af19);"></div>
+          <div style="height:20px; border-radius:4px; background:linear-gradient(90deg,#134e5e,#71b280);"></div>
+          <div style="height:20px; border-radius:4px; background:linear-gradient(135deg,#e0c3fc,#8ec5fc);"></div>
+          <div style="height:20px; border-radius:4px; background:linear-gradient(45deg,#f7971e,#ffd200);"></div>
+          <div style="height:20px; border-radius:4px; background:linear-gradient(135deg,#373b44,#4286f4);"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A — All-in-one Gradient Tab</h3>
+      <p>Preview bar, draggable stops, angle slider, "Add stop" button, and presets all in one popover. Click a stop to change its color (opens the native color picker). Compact but feature-complete.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="b" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 20px; background: #fafafa;">
+      <!-- Approach B: Two sections -->
+      <div style="background:#fff; border-radius:14px; padding:16px; width:260px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); border: 1px solid #f0f0f0;">
+        <!-- Tabs -->
+        <div style="display:flex; gap:4px; background:#f3f3f3; border-radius:8px; padding:3px; margin-bottom:12px;">
+          <div style="flex:1; text-align:center; padding:4px 0; font-size:12px; color:#999;">Solid</div>
+          <div style="flex:1; text-align:center; padding:4px 0; font-size:12px; background:#fff; border-radius:6px; box-shadow:0 1px 2px rgba(0,0,0,0.06); font-weight:500;">Gradient</div>
+        </div>
+        <!-- Custom section header -->
+        <div style="font-size:10px; color:#999; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Custom</div>
+        <!-- Gradient bar -->
+        <div style="position:relative; height:20px; margin-bottom:10px;">
+          <div style="height:10px; border-radius:5px; background:linear-gradient(90deg, #667eea 0%, #764ba2 100%); margin-top:5px;"></div>
+          <div style="position:absolute; left:0; top:0; width:18px; height:20px; background:#667eea; border:2px solid #fff; border-radius:5px; box-shadow:0 1px 3px rgba(0,0,0,0.3);"></div>
+          <div style="position:absolute; right:0; top:0; width:18px; height:20px; background:#764ba2; border:2px solid #fff; border-radius:5px; box-shadow:0 1px 3px rgba(0,0,0,0.3);"></div>
+        </div>
+        <!-- Controls row -->
+        <div style="display:flex; gap:6px; align-items:center; margin-bottom:8px;">
+          <div style="width:28px; height:28px; background:#667eea; border-radius:6px; border:2px solid #e5e5e5; box-shadow:inset 0 0 0 1px rgba(0,0,0,0.1);"></div>
+          <div style="width:28px; height:28px; background:#764ba2; border-radius:6px; border:2px solid #e5e5e5;"></div>
+          <div style="flex:1;"></div>
+          <div style="display:flex;align-items:center;gap:4px;">
+            <span style="font-size:10px;color:#999;">Angle</span>
+            <div style="width:44px; height:26px; border:1px solid #e5e5e5; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:11px;">90°</div>
+          </div>
+        </div>
+        <div style="text-align:center; font-size:10px; color:#bbb; margin-bottom:10px;">Click bar to add stop · Click stop to change color</div>
+        <!-- Separator -->
+        <div style="height:1px; background:#eee; margin:8px 0;"></div>
+        <!-- Presets -->
+        <div style="font-size:10px; color:#999; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:8px;">Presets</div>
+        <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;">
+          <div style="height:28px; border-radius:6px; background:linear-gradient(90deg,#0066ff,#00ccff); border:1px solid rgba(0,0,0,0.05);"></div>
+          <div style="height:28px; border-radius:6px; background:linear-gradient(45deg,#ff6b6b,#ffc93c); border:1px solid rgba(0,0,0,0.05);"></div>
+          <div style="height:28px; border-radius:6px; background:linear-gradient(135deg,#667eea,#764ba2); border:1px solid rgba(0,0,0,0.05);"></div>
+          <div style="height:28px; border-radius:6px; background:linear-gradient(90deg,#11998e,#38ef7d); border:1px solid rgba(0,0,0,0.05);"></div>
+          <div style="height:28px; border-radius:6px; background:linear-gradient(45deg,#ff9a9e,#fecfef); border:1px solid rgba(0,0,0,0.05);"></div>
+          <div style="height:28px; border-radius:6px; background:linear-gradient(180deg,#485563,#29323c); border:1px solid rgba(0,0,0,0.05);"></div>
+          <div style="height:28px; border-radius:6px; background:linear-gradient(90deg,#a1c4fd,#c2e9fb); border:1px solid rgba(0,0,0,0.05);"></div>
+          <div style="height:28px; border-radius:6px; background:linear-gradient(45deg,#f12711,#f5af19); border:1px solid rgba(0,0,0,0.05);"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B — Separated Custom + Presets</h3>
+      <p>Custom editor at top with gradient bar and stop swatches, presets below as quick-start options. Clicking a preset loads it into the custom editor for further tweaking. Clearer separation between creating and browsing.</p>
+    </div>
+  </div>
+</div>

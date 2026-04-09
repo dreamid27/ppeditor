@@ -1,0 +1,128 @@
+[    2805ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/node_modules/.vite/deps/react-dom_client.js?v=d8831443:19834
+[   35384ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/node_modules/.vite/deps/react-dom_client.js?v=d8831443:19834
+[   78172ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/node_modules/.vite/deps/react-dom_client.js?v=d8831443:19834
+[  129673ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:210:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  152491ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:210:35)
+    at handleBeforeUnload (http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:35:7)
+    at http://localhost:3000/@vite/client:803:13
+[  153232ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/node_modules/.vite/deps/react-dom_client.js?v=d8831443:19834
+[  183543ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:210:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  204513ms] [ERROR] In HTML, %s cannot be a descendant of <%s>.
+This will cause a hydration error.%s <button> button 
+
+  ...
+    <div className="flex h-scr..." data-tsd-source="/src/route...">
+      <TopBar>
+      <TopProperties data-tsd-source="/src/route...">
+        <ShapeTopProperties element={{id:"c48305...", ...}} data-tsd-source="/src/compo...">
+          <div className="flex h-12 ..." data-tsd-source="/src/compo...">
+            <div className="flex items..." data-tsd-source="/src/compo...">
+              <span>
+              <Input>
+              <GradientPicker element={{id:"c48305...", ...}} data-tsd-source="/src/compo...">
+                <Popover open={false} onOpenChange={function bound dispatchSetState} data-tsd-source="/src/compo...">
+                  <PopoverRoot data-slot="popover" open={false} onOpenChange={function bound dispatchSetState} ...>
+                    <FloatingTree>
+                      <PopoverRootComponent props={{...}}>
+                        <PopoverTrigger data-tsd-source="/src/compo...">
+                          <PopoverTrigger2 data-slot="popover-tr..." data-tsd-source="/src/compo...">
+>                           <button
+>                             type="button"
+>                             onClick={function onClick}
+>                             onMouseDown={function onMouseDown}
+>                             onKeyDown={function}
+>                             onKeyUp={function onKeyUp}
+>                             onPointerDown={function onPointerDown}
+>                             tabIndex={0}
+>                             disabled={false}
+>                             data-base-ui-click-trigger=""
+>                             id="base-ui-_r_3_"
+>                             data-slot="popover-trigger"
+>                             data-tsd-source="/src/components/editor/gradient-picker.tsx:191:7"
+>                             ref={function}
+>                           >
+                              <Button variant="ghost" size="icon" className="h-8 w-8" title="Gradient fill" ...>
+                                <Button2 data-slot="button" className={"group/bu..."} title="Gradient fill" ...>
+>                                 <button
+>                                   type="button"
+>                                   onClick={function onClick}
+>                                   onMouseDown={function onMouseDown}
+>                                   onKeyDown={function}
+>                                   onKeyUp={function onKeyUp}
+>                                   onPointerDown={function onPointerDown}
+>                                   tabIndex={0}
+>                                   disabled={false}
+>                                   data-slot="button"
+>                                   title="Gradient fill"
+>                                   data-tsd-source="/src/components/editor/gradient-picker.tsx:192:9"
+>                                   ref={function}
+>                                   className={"group/button inline-flex shrink-0 items-center justify-center rounded..."}
+>                                 >
+                        ...
+            ...
+      ...
+ @ http://localhost:3000/src/routes/__root.tsx:53
+[  204514ms] [ERROR] <%s> cannot contain a nested %s.
+See this log for the ancestor stack trace. button <button> @ http://localhost:3000/src/routes/__root.tsx:53
+[  204799ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:210:35)
+    at handleBeforeUnload (http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:35:7)
+    at http://localhost:3000/@vite/client:803:13
+[  205056ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/node_modules/.vite/deps/react-dom_client.js?v=d8831443:19834
+[  235232ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:210:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  237161ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:210:35)
+    at handleBeforeUnload (http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:35:7)
+    at http://localhost:3000/@vite/client:803:13
+[  239063ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:3000/node_modules/.vite/deps/react-dom_client.js?v=d8831443:19834
+[  243704ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:3000/src/routes/__root.tsx:53
+[  243707ms] [ERROR] Failed to load resource: net::ERR_INCOMPLETE_CHUNKED_ENCODING @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  243806ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe:0
+[  246709ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  249712ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  252717ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  255726ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  258730ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  261733ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  264739ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  267743ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  269244ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:210:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  270747ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  273752ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  276755ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  279760ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  282765ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  285768ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  288773ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  291777ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  294781ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  297786ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  299241ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:210:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  300789ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  303792ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  306796ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  309798ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  312806ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  315808ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  318814ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  321817ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  324824ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  327831ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  329244ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:210:35)
+    at http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:29:7
+[  330835ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_REFUSED @ http://localhost:3000/__tsd/console-pipe/sse:0
+[  332676ms] TypeError: Cannot assign to read only property 'updatedAt' of object '#<Object>'
+    at saveToStorage (http://localhost:3000/src/stores/editor-store.ts:210:35)
+    at handleBeforeUnload (http://localhost:3000/src/routes/editor.$id.tsx?tsr-split=component:35:7)

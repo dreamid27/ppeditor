@@ -213,7 +213,7 @@ export function parseAlpha(colorNode: Record<string, unknown> | undefined): numb
  * Checks gradient, solid, and noFill in order
  */
 export function parseFill(spPr: Record<string, unknown> | undefined): Fill {
-  if (!spPr) return '#000000';
+  if (!spPr) return 'transparent';
 
   // 1. Check for gradient fill
   if (spPr.gradFill) {
@@ -227,13 +227,9 @@ export function parseFill(spPr: Record<string, unknown> | undefined): Fill {
     return parseColor(spPr.solidFill as Record<string, unknown>);
   }
 
-  // 3. Check for no fill
-  if (spPr.noFill !== undefined) {
-    return 'transparent';
-  }
-
-  // 4. Default
-  return '#000000';
+  // 3. Check for no fill (explicit or implicit — no fill specified at all)
+  // If none of solidFill, gradFill are present, the shape has no fill
+  return 'transparent';
 }
 
 /**

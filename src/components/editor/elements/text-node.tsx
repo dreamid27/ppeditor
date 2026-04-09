@@ -78,6 +78,8 @@ export function TextNode({
     editDiv.style.fontSize = `${fontSize}px`;
     editDiv.style.fontFamily = element.style.fontFamily;
     editDiv.style.fontWeight = String(element.style.fontWeight);
+    editDiv.style.fontStyle = element.style.fontStyle || 'normal';
+    editDiv.style.textDecoration = element.style.textDecoration === 'underline' ? 'underline' : 'none';
     editDiv.style.color = element.style.color;
     editDiv.style.textAlign = element.style.align;
     editDiv.style.lineHeight = String(element.style.lineHeight);
@@ -175,7 +177,11 @@ export function TextNode({
         text={element.content}
         fontSize={fontSize}
         fontFamily={element.style.fontFamily}
-        fontStyle={element.style.fontWeight >= 600 ? 'bold' : 'normal'}
+        fontStyle={[
+          element.style.fontStyle === 'italic' ? 'italic' : '',
+          element.style.fontWeight >= 600 ? 'bold' : '',
+        ].filter(Boolean).join(' ') || 'normal'}
+        textDecoration={element.style.textDecoration === 'underline' ? 'underline' : ''}
         fill={element.style.color}
         align={element.style.align}
         lineHeight={element.style.lineHeight}

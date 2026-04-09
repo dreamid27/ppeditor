@@ -14,6 +14,7 @@ interface TextRunProps {
   '@_sz'?: string;
   '@_b'?: string;
   '@_i'?: string;
+  '@_u'?: string;
   latin?: { '@_typeface'?: string };
   solidFill?: Record<string, unknown>;
 }
@@ -111,6 +112,8 @@ export function convertTextElement(
       fontFamily: dominantStyle.fontFamily || 'Arial',
       fontSize: (dominantStyle.fontSize || 18) * scaleY,
       fontWeight: dominantStyle.fontWeight || 400,
+      fontStyle: dominantStyle.fontStyle || 'normal',
+      textDecoration: dominantStyle.textDecoration || 'none',
       color: dominantStyle.color || '#000000',
       align: dominantStyle.align || 'left',
       lineHeight: 1.2,
@@ -125,6 +128,8 @@ function extractTextStyle(
   return {
     fontSize: parseFontSize(rPr['@_sz']),
     fontWeight: rPr['@_b'] === '1' ? 700 : 400,
+    fontStyle: rPr['@_i'] === '1' ? 'italic' : 'normal',
+    textDecoration: rPr['@_u'] === 'sng' ? 'underline' : 'none',
     fontFamily: rPr.latin?.['@_typeface'] || 'Arial',
     color: parseColor(rPr.solidFill),
     align: parseAlignment(pPr?.['@_algn']),

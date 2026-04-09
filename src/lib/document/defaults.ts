@@ -90,6 +90,8 @@ export function createTextElement(
       fontFamily: 'Figtree Variable',
       fontSize: 24,
       fontWeight: 400,
+      fontStyle: 'normal',
+      textDecoration: 'none',
       color: '#1e293b',
       align: 'left',
       lineHeight: 1.5,
